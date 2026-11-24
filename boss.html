@@ -270,6 +270,7 @@ a{color:var(--navy-ink)}
 .acc .t{flex:1;min-width:0;font-size:var(--f-s);color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
 .acc .t b{display:block;font-size:var(--f-m);font-weight:700;color:var(--ink)}
 .acc .btn{flex:none;height:42px;padding:0 14px}
+.acc .bk{display:block;font-size:11.5px;font-weight:600;margin-top:3px;line-height:1.35}.acc .bk.ok,.acc .bk.auto{color:var(--green)}.acc .bk.bad{color:var(--red)}
 .acc.none{color:var(--red);font-weight:600;font-size:var(--f-s);padding:12px 14px}
 .warn{display:flex;align-items:flex-start;gap:8px;margin-top:var(--s-3);padding:10px 12px;border-radius:var(--r-m);background:var(--red-soft);color:var(--red);font-size:var(--f-s);font-weight:700;line-height:1.45}
 .warn svg{width:17px;height:17px;flex:none;margin-top:1px}
@@ -743,8 +744,37 @@ async function api(params, body){
   const u=new URL(API_URL); Object.entries(params).forEach(([k,v])=>v!=null&&v!==''&&u.searchParams.set(k,v)); const r=await fetch(u); return r.json();
 }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); }catch(e){ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); ta.remove(); } }
-function payHtml(l){ const m=String(l).match(/^(.*?)\s+([\d,]+원)$/); return m ? `${esc(m[1])}<b>${esc(m[2])}</b>` : esc(l); }
+/* 은행 겹쳐 확인 (2026-11-24): 계좌번호 형식으로 은행 짐작 → 적힌 은행과 비교. 은행이 빠졌으면 붙여서 보여주고 복사 */
+const BANK_SHORT={'우리':'우리은행','국민':'국민은행','KB국민은행':'국민은행','KB':'국민은행','신한':'신한은행','하나':'하나은행','KEB하나은행':'하나은행','농협':'농협은행','NH농협은행':'농협은행','NH농협':'농협은행','기업':'기업은행','IBK기업은행':'기업은행','카카오':'카카오뱅크','토스':'토스뱅크','새마을':'새마을금고','수협':'수협은행'};
+const BANK_RE=/(KB국민은행|NH농협은행|IBK기업은행|KEB하나은행|우리은행|국민은행|신한은행|하나은행|농협은행|기업은행|카카오뱅크|토스뱅크|케이뱅크|새마을금고|우체국|SC제일은행|씨티은행|iM뱅크|대구은행|부산은행|경남은행|광주은행|전북은행|제주은행|수협은행|신협|산업은행|농협|수협)/;
+function normBank(b){ b=String(b||'').replace(/\s+/g,''); return BANK_SHORT[b]||b; }
+function bankByAcc(raw){
+  const s=String(raw||''), d=s.replace(/\D/g,''); const g=s.trim().split(/[-\s]+/).filter(Boolean).map(x=>x.replace(/\D/g,'').length).join('-');
+  if(/^01[016789]\d{7,8}$/.test(d)) return '';
+  if(/^47[6-9]\d{11}$/.test(d)) return '우리은행';
+  if(/^100[25]\d{9}$/.test(d)) return '우리은행';
+  if(/^(3333|7979)\d{9}$/.test(d)) return '카카오뱅크';
+  if(/^1000\d{8}$/.test(d) && g==='4-4-4') return '토스뱅크'; // 신한 100-으로 시작하는 계좌와 겹쳐서 4-4-4로 적힌 것만
+  if(/^110\d{9}$/.test(d)) return '신한은행';
+  if(/^3(01|02|12|51|52|55|56)\d{10}$/.test(d)) return '농협은행';
+  if(/^\d{3}91\d{9}$/.test(d)) return '하나은행';
+  if(/^9(002|003|100)\d{9}$/.test(d)) return '새마을금고';
+  if(g==='6-2-6') return '국민은행';
+  return '';
+}
+function lineAcc(l){ const m=String(l||'').replace(/\s*[\d,]+원.*$/,'').match(/\d[\d\s-]{8,}\d/); return m?m[0]:''; }
+/* 한 줄 고치기: {line(복사용), st, t} */
+function fixLine(l){
+  l=String(l||''); const bm=l.match(BANK_RE), b=bm?normBank(bm[1]):'', acc=lineAcc(l), g=bankByAcc(acc);
+  if(!b && g) return {line:g+' '+l, st:'auto', t:'계좌번호로 '+g+' 확인'};
+  if(!b) return {line:l, st:'bad', t:'은행명 없음 — 지점에 확인'};
+  if(!g) return {line:l, st:'mute', t:''};
+  if(g===b) return {line:l, st:'ok', t:'계좌번호와 은행 일치'};
+  return {line:l, st:'bad', t:'적힌 은행('+b+')과 계좌번호 형식('+g+')이 다름 — 지점에 확인'};
+}
+function payHtml(l){ const f=fixLine(l); l=f.line; const m=String(l).match(/^(.*?)\s+([\d,]+원)$/); const bk=f.t?`<span class="bk ${f.st}">${f.st==='ok'||f.st==='auto'?'✓ ':'⚠ '}${esc(f.t)}</span>`:''; return (m ? `${esc(m[1])}<b>${esc(m[2])}</b>` : esc(l))+bk; }
 function payLines(r){ return String(r.paySummary||'').split(' / ').map(s=>s.trim()).filter(Boolean); }
+function cpLine(l){ return fixLine(l).line; }
 function kindOf(r){ return r.kind||'비품'; }
 function dday(d){ if(!d) return null; const t=new Date(); t.setHours(0,0,0,0); return Math.round((new Date(String(d).slice(0,10)+'T00:00:00')-t)/86400000); }
 function accDigits(l){ const m=String(l||'').match(/\d[\d-]{8,}\d/); return m?m[0].replace(/-/g,''):''; }
@@ -780,7 +810,7 @@ function pcHTML(r,{showStore=false,warn=false}={}){
   return `<article class="pc" data-pc="${id}" data-flip="pc-${id}">
     <div class="pc-top"><span class="kind k-${esc(k)}">${esc(k)}</span>${showStore?`<b class="pc-store">${esc(r.store)}</b>`:''}<span class="pc-when">${k!=='비품'?mNum(r.month)+'월분 · ':''}${mmdd(r.date)} ${k==='비품'?'주문':'청구'}</span>${dueChip(r)}</div>
     <div class="pc-amt n">${won(amtOf(r))}</div><div class="pc-meta">${metaOf(r)}<span class="pc-ev">${evCard(r)}</span></div>
-    ${lines.length ? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(l)}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음 — 지점에 확인해 주세요</div>'}
+    ${lines.length ? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(cpLine(l))}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음 — 지점에 확인해 주세요</div>'}
     ${warn?WARN_HTML:''}
     <div class="pc-acts"><button class="btn" data-open="${id}">${k==='비품'?'품목 · 엑셀 보기':'사진 · 내용 보기'}</button><button class="btn primary" data-paid="${id}">${IC.check}입금 완료</button></div>
   </article>`;
@@ -1017,7 +1047,7 @@ function prefetch(){ if(pfOn) return; pfOn=true;
 function sheetBar(title,sub=''){ return `<div class="bar"><span class="grip"></span><div class="bt"><h2>${title}</h2>${sub?`<p class="hint">${sub}</p>`:''}</div><button class="btn x" id="sx" aria-label="닫기">${IC.x}</button></div>`; }
 function openSheet(){ $('sheet').classList.add('show'); document.body.style.overflow='hidden'; $('sheetIn').scrollTop=0; }
 function payInfoSec(r,o,{warn}){ const lines=payLines(r);
-  return `<div class="sec"><h3>입금 정보</h3>${lines.length? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(l)}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음</div>'}
+  return `<div class="sec"><h3>입금 정보</h3>${lines.length? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(cpLine(l))}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음</div>'}
     ${(o.pays||[]).map(p=>p.holder?`<div class="holder">예금주 ${esc(p.holder)}${p.label&&kindOf(r)==='비품'?' · '+esc(p.label):''}</div>`:'').join('')}
     ${kindOf(r)==='비품'?(()=>{ const e=evOf(o); return `<div class="holder">${e.has?`<span class="ev-ok">지출증빙 ✓ ${esc(e.name)}${e.no?` <span class="n">(${esc(e.no)})</span>`:''}</span>`:'<span class="ev-no">지출증빙 없음</span>'}</div>`; })():''}
     ${warn?WARN_HTML:''}
