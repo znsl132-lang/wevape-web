@@ -425,6 +425,8 @@ select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns
 /* 입금 정보 */
 .pay{position:relative;display:grid;grid-template-columns:1.1fr 1.5fr .9fr 1.1fr 40px;gap:var(--s-3);align-items:end;margin-top:var(--s-3);padding:var(--s-4);border-radius:var(--r-m);background:var(--fill)}
 .pay .field.wide{grid-column:1/5}
+.pay-chk{grid-column:1/-1;min-height:0;display:flex;flex-wrap:wrap;gap:6px}.pay-chk:empty{display:none}.pay-chk .chip{white-space:normal;height:auto;min-height:26px;padding:4px 10px;line-height:1.35}
+#bBankChk{margin-top:8px}
 .pay .idx{grid-column:5;grid-row:1;align-self:start;justify-self:center;font-size:var(--f-xs);font-weight:700;color:var(--ink-3);white-space:nowrap}
 .pay .inp{background:#fff;height:42px}
 .pay .del{width:40px;height:42px;padding:0}
@@ -1076,6 +1078,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
             <label class="field">계좌번호<input class="inp n" id="bAcc" placeholder="계좌번호"></label>
             <label class="field">예금주<input class="inp" id="bHolder" placeholder="예금주"></label>
           </div>
+          <div class="pay-chk" id="bBankChk"></div>
           <h3 class="bsub">사진 첨부 <span><span id="bPhotoHint"></span> — 사장님 앱에서 같이 보입니다</span></h3>
           <div class="photos" id="bPhotos"></div><input id="bFile" type="file" accept="image/*" multiple hidden>
           <div class="form-foot"><span style="flex:1"></span><button class="btn sm quiet danger" id="bClear">전체 삭제</button></div>
@@ -1141,7 +1144,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.11.20-4'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.11.24-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -1375,6 +1378,37 @@ function guessReason(s){
   return '매장 비품 보충';
 }
 
+/* ---------- 은행 맞추기: 계좌번호 형식으로 은행 짐작 + 적힌 은행과 겹쳐 확인 (2026-11-24) ---------- */
+const BANK_SHORT = {'우리':'우리은행','국민':'국민은행','KB국민은행':'국민은행','KB':'국민은행','신한':'신한은행','하나':'하나은행','KEB하나은행':'하나은행','농협':'농협은행','NH농협은행':'농협은행','NH농협':'농협은행','NH':'농협은행','기업':'기업은행','IBK기업은행':'기업은행','IBK':'기업은행','카카오':'카카오뱅크','카뱅':'카카오뱅크','토스':'토스뱅크','케이':'케이뱅크','새마을':'새마을금고','SC제일':'SC제일은행','씨티':'씨티은행','수협':'수협은행'};
+function eul(w){ const c=String(w).slice(-1).charCodeAt(0); return (c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28) ? '을' : '를'; }
+function normBank(b){ b=String(b||'').replace(/\s+/g,''); if(!b) return ''; return BANK_SHORT[b] || b; }
+/* 계좌번호만 보고 은행 짐작 — 확실한 형식만 (모르면 빈칸) */
+function bankByAcc(raw){
+  const s=String(raw||''), d=s.replace(/\D/g,''); const g=s.trim().split(/[-\s]+/).filter(Boolean).map(x=>x.replace(/\D/g,'').length).join('-');
+  if(/^01[016789]\d{7,8}$/.test(d)) return '';                 // 휴대폰 번호 계좌(여러 은행) — 판별 안 함
+  if(/^47[6-9]\d{11}$/.test(d)) return '우리은행';             // 쿠팡 가상계좌 (우리은행)
+  if(/^100[25]\d{9}$/.test(d)) return '우리은행';
+  if(/^(3333|7979)\d{9}$/.test(d)) return '카카오뱅크';
+  if(/^1000\d{8}$/.test(d) && g==='4-4-4') return '토스뱅크'; // 신한 100-으로 시작하는 계좌와 겹쳐서 4-4-4로 적힌 것만
+  if(/^110\d{9}$/.test(d)) return '신한은행';
+  if(/^3(01|02|12|51|52|55|56)\d{10}$/.test(d)) return '농협은행';
+  if(/^\d{3}91\d{9}$/.test(d)) return '하나은행';
+  if(/^9(002|003|100)\d{9}$/.test(d)) return '새마을금고';
+  if(g==='6-2-6') return '국민은행';
+  return '';
+}
+/* 적힌 은행 ↔ 계좌번호 짐작 겹쳐 보기 → {st:'ok'|'auto'|'warn'|'need'|'unk', t:안내} */
+function bankCheck(bank, acc){
+  const b=normBank(bank), g=bankByAcc(acc);
+  if(!b && g) return {st:'auto', bank:g, t:`계좌번호로 ${g}${eul(g)} 찾아 넣었습니다`};
+  if(!b) return {st:'need', t:'은행명이 필요합니다'};
+  if(!String(acc||'').replace(/\D/g,'')) return {st:'unk', t:''};
+  if(!g) return {st:'unk', t:'계좌번호 형식으로는 은행을 확인할 수 없습니다 — 한 번 더 봐 주세요'};
+  if(g===b) return {st:'ok', t:`계좌번호와 은행 일치 (${b})`};
+  return {st:'warn', t:`적힌 은행(${b})과 계좌번호 형식(${g})이 다릅니다 — 확인해 주세요`};
+}
+function bankChip(c){ if(!c || !c.t) return ''; const cls={ok:'ok',auto:'ok',warn:'bad',need:'bad',unk:'mute'}[c.st]; return `<span class="chip ${cls}">${c.st==='ok'||c.st==='auto'?IC.check:''}${esc(c.t)}</span>`; }
+
 /* ---------- 입금대기 파서 ---------- */
 const BANKS = '우리은행|KB국민은행|국민은행|신한은행|하나은행|NH농협은행|농협은행|농협|IBK기업은행|기업은행|카카오뱅크|토스뱅크|케이뱅크|새마을금고|우체국|SC제일은행|씨티은행|iM뱅크|대구은행|부산은행|경남은행|광주은행|전북은행|제주은행|수협은행|수협|신협|산업은행';
 function parsePay(text){
@@ -1395,14 +1429,16 @@ function parsePay(text){
   }
   if(plainM) plainM[3] = String(plainM[3]).replace(/[\s-]/g,'');
   let acc = accM ? accM[1] : (plainM ? plainM[3] : '');
-  let bank = bankM && new RegExp('^('+BANKS+')').test(bankM[1]) ? bankM[1] : (plainM && plainM[1] ? plainM[1] : '');
+  let bank = bankM && (new RegExp('^('+BANKS+')').test(bankM[1]) || BANK_SHORT[bankM[1]]) ? normBank(bankM[1]) : (plainM && plainM[1] ? normBank(plainM[1]) : '');
   if(!bank && acc){ const idx = one.indexOf(acc); const before = idx>0 ? one.slice(0,idx) : one; const lb = before.match(new RegExp('('+BANKS+')(?![\\s\\S]*('+BANKS+'))')); if(lb) bank = lb[1]; }
   let amount = amtM ? num(amtM[1]) : 0;
   if(!amount){ const all=[...one.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,})\s*원/g)].map(m=>num(m[1])).filter(n=>n>=1000); if(all.length) amount = all[0]; }
   if(!acc && !amount){ try{ localStorage.setItem('supplyLastPayText', text.slice(0,20000)); }catch(e){} return null; }
+  bank = normBank(bank); let bankAuto=false; if(!bank && acc){ const g=bankByAcc(acc); if(g){ bank=g; bankAuto=true; } }
+  const dueM = one.match(/입금\s*기한\s*[:：]?\s*(\d{4}[-.]\d{1,2}[-.]\d{1,2}(?:\s*\d{1,2}:\d{2})?)/);
   let holder = holdM ? holdM[1] : (bankM && bankM[2] ? bankM[2] : (plainM && plainM[2] ? plainM[2] : ''));
   if(!holder && (/쿠팡/.test(one) || (bank==='우리은행' && /^4797/.test(acc)))) holder = '쿠팡';
-  return { label: holder==='쿠팡' ? '일반 비품류 ( 음료 & 기타비품 )' : '', bank, acc, holder, amount };
+  return { label: holder==='쿠팡' ? '일반 비품류 ( 음료 & 기타비품 )' : '', bank, acc, holder, amount, bankAuto, due: dueM ? dueM[1].replace(/\./g,'-') : '' };
 }
 
 /* ---------- 이벤트 ---------- */
@@ -1476,7 +1512,8 @@ $('itemsWrap').addEventListener('click', async e=>{
   flip(()=>render(),()=>qsa('#pane-비품 .col > .card, #fold-비품, footer')); autoSaveSoon();
 });
 /* 입금 정보 칸 */
-$('payList').addEventListener('input', e=>{ const el=e.target.closest('[data-k]'); if(!el) return; const p=S.pays[+el.closest('.pay').dataset.i], k=el.dataset.k; p[k]= k==='amount'?num(el.value):el.value; renderOut(); autoSaveSoon(); });
+$('payList').addEventListener('input', e=>{ const el=e.target.closest('[data-k]'); if(!el) return; const box=el.closest('.pay'), p=S.pays[+box.dataset.i], k=el.dataset.k; p[k]= k==='amount'?num(el.value):el.value; if(k==='bank'||k==='acc'){ p.bankAuto=false; const c=qs('[data-chk]',box); if(c) c.innerHTML=bankChip(bankCheck(p.bank,p.acc)); } renderOut(); autoSaveSoon(); });
+$('payList').addEventListener('focusout', e=>{ const el=e.target.closest('[data-k=acc]'); if(!el) return; const box=el.closest('.pay'), p=S.pays[+box.dataset.i]; if(p && !String(p.bank||'').trim()){ const g=bankByAcc(p.acc); if(g){ p.bank=g; p.bankAuto=true; qs('[data-k=bank]',box).value=g; qs('[data-chk]',box).innerHTML=bankChip(bankCheck(p.bank,p.acc)); renderOut(); autoSaveSoon(); } } });
 $('payList').addEventListener('focusout', e=>{ const el=e.target.closest('[data-k=amount]'); if(!el) return; const p=S.pays[+el.closest('.pay').dataset.i]; if(p) el.value=p.amount?fmt(p.amount):''; });
 $('payList').addEventListener('click', async e=>{ const b=e.target.closest('[data-paydel]'); if(!b) return; const box=b.closest('.pay');
   await anim(box,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.97)'}],{duration:D.fast,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
@@ -1538,7 +1575,7 @@ function renderPays(){
     <label class="field">계좌번호<input class="inp n" data-k="acc" value="${esc(p.acc)}" placeholder="숫자만" inputmode="numeric"></label>
     <label class="field">예금주<input class="inp" data-k="holder" value="${esc(p.holder)}" placeholder="쿠팡"></label>
     <label class="field">입금 금액<input class="inp n" data-k="amount" inputmode="numeric" value="${p.amount?fmt(p.amount):''}" placeholder="0" style="text-align:right"></label>
-    <button class="btn quiet danger del" data-paydel title="이 입금 정보 지우기" aria-label="이 입금 정보 지우기">${IC.trash}</button></div>`).join('');
+    <button class="btn quiet danger del" data-paydel title="이 입금 정보 지우기" aria-label="이 입금 정보 지우기">${IC.trash}</button><div class="pay-chk" data-chk>${bankChip(bankCheck(p.bank,p.acc))}</div></div>`).join('');
 }
 function renderOut(){
   const items=activeItems(), it=itemTotal(), pt=payTotal(), n=items.length;
@@ -1686,6 +1723,8 @@ async function completeOrder(){
     if(!evNoOk()){ showErr('evNoErr','쿠팡·네이버 품목이 있어 사업자번호 10자리가 필요합니다'); goTo($('evNo')); return; }
     if(!S.evCk){ showErr('evCkErr','결제 때 지출증빙을 선택했는지 확인하고 체크해 주세요'); goTo($('evCkRow'),$('evCk')); return; }
   }
+  { const bi=S.pays.findIndex(p=>(p.acc||p.amount) && !normBank(p.bank)); if(bi>=0){ toast(`결제 ${bi+1}의 입금 은행을 넣어 주세요`,'bad'); const el=qsa('#payList .pay')[bi]; if(el){ el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'}); qs('[data-k=bank]',el).focus(); } return; } }
+  { const w=S.pays.map((p,i)=>[i,bankCheck(p.bank,p.acc)]).filter(([i,c])=>c.st==='warn'); if(w.length && !(await ask({title:'은행을 한 번 더 확인해 주세요', text:w.map(([i,c])=>`결제 ${i+1}: ${c.t}`).join('\n'), note:'은행이 틀리면 대표님 송금이 실패합니다.', yes:'맞습니다, 계속', no:'고치기'}))) return; }
   const n=activeItems().length, it=itemTotal();
   if(!(await ask({title:`${Number(mm())}월 주문으로 완료 처리할까요?`,big:`${fmt(it)}<small>원</small>`,text:`${$('store').value} · 품목 ${n}개`,
     note:(S.pays.length?'':'입금 정보가 아직 없습니다. 이대로 완료 처리할 수 있습니다.\n')+'완료한 주문만 「지난 청구이력」과 월 합계에 들어갑니다.',yes:'완료 처리'}))) return;
@@ -2161,6 +2200,7 @@ function billKey(){ return 'supplyBill:'+$('store').value+':'+BL.kind; }
   $('bFile').addEventListener('change', async e=>{ reopenBill(); const n0=BL.photos.length; for(const f of [...e.target.files].slice(0,4)){ try{ BL.photos.push({data:await shrinkImage(f)}); }catch(x){ toast('사진을 읽지 못했습니다','bad'); } } e.target.value=''; renderPhotos(n0); renderBill(); });
   $('bPhotos').addEventListener('click', async e=>{ const x=e.target.closest('[data-pi]'); if(!x) return; const ph=x.closest('.ph'); await anim(ph,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7)'}],{duration:D.fast,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{}); BL.photos.splice(+x.dataset.pi,1); reopenBill(); renderPhotos(); renderBill(); });
   $('bDone').onclick=completeBill;
+  $('bAcc').addEventListener('blur',()=>{ if(!$('bBank').value.trim()){ const g=bankByAcc($('bAcc').value); if(g){ reopenBill(); $('bBank').value=g; saveBillDraft(); renderBill(); toast(`계좌번호로 ${g}${eul(g)} 넣었습니다`); } } });
   $('bClear').onclick=async()=>{ if(!(await ask({title:'입력한 내용을 지울까요?',text:BL.done?'화면만 비웁니다. 완료한 청구는 「지난 청구이력」에 그대로 남습니다.':'입력한 내용을 지웁니다.',yes:'전체 삭제',danger:true}))) return; try{ localStorage.removeItem(billKey()); }catch(e){} openBill(true); toast('비웠습니다'); };
   $('bCopyMsg').onclick=e=>copyText(billData().msgs[0], '멘트를 복사했습니다', e.currentTarget);
   $('bCopyLine').onclick=e=>copyText(billData().msgs[1], '송금용 한 줄을 복사했습니다', e.currentTarget);
@@ -2228,6 +2268,7 @@ function renderBill(){
   const b=billData();
   if($('pane-청구').hidden) setNum($('bResAmt'),b.amt); else countUp($('bResAmt'),b.amt);
   $('bMsg').textContent=b.msgs[0]; $('bLine').textContent=b.line; $('bLine').title=b.line;
+  { const c=$('bBankChk'); if(c) c.innerHTML=bankChip(bankCheck(b.bank,b.acc)); }
   const lineOk=!!(b.bank||b.acc||b.amt); $('bLineBox').classList.toggle('blank',!lineOk); $('bCopyLine').disabled=!lineOk;
   const miss=[]; if(!b.amt) miss.push('금액'); if(!b.bank||!b.acc) miss.push('받는 계좌'); if(b.k==='관리비'&&!b.due) miss.push('납기일'); if(b.k==='택배비'&&!b.cnt) miss.push('건수');
   $('bCheck').innerHTML = BL.done ? `<span class="chip ok">${IC.check}청구 완료</span>` : miss.length ? `<span class="chip wait">${miss.join(' · ')} 입력 필요</span>` : `<span class="chip ok">${IC.check}멘트 준비 완료</span>`;
@@ -2240,6 +2281,7 @@ function renderBill(){
 async function completeBill(){
   const b=billData(), st=$('store').value;
   if(BL.saving||BL.done) return;
+  { const c=bankCheck(b.bank,b.acc); if(c.st==='warn' && !(await ask({title:'은행을 한 번 더 확인해 주세요', text:c.t, note:'은행이 틀리면 대표님 송금이 실패합니다.', yes:'맞습니다, 계속', no:'고치기'}))) return; }
   if(!(await ask({title:`${Number(b.month.slice(5))}월분 ${b.k} 청구 완료 처리할까요?`,big:`${fmt(b.amt)}<small>원</small>`,text:`${st} · ${b.line}`,note:'청구 완료 처리하면 사장님 앱 「입금 대기」에 올라갑니다.',yes:'청구 완료 처리'}))) return;
   BL.saving=true; renderBill();
   const id=(BL.orderId && b.month===BL.baseMonth) ? BL.orderId : newId();
