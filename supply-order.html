@@ -459,6 +459,29 @@ textarea.inp{height:auto;min-height:92px;padding:12px var(--s-4);line-height:1.5
 @media (max-width:420px){.tab{font-size:13px;padding:0 2px}}
 .bsub{display:flex;align-items:baseline;gap:var(--s-3);font-size:var(--f-m);font-weight:700;margin:var(--s-6) 0 var(--s-3);flex-wrap:wrap}
 .bsub span{font-size:var(--f-s);font-weight:400;color:var(--ink-3)}
+/* 파일 첨부 (기타비용 청구건) */
+.fdrop{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--r-m);background:var(--fill);border:1.5px dashed #C3CAD6;color:var(--ink-2);cursor:pointer;transition:background var(--d-fast,.15s) ease,border-color var(--d-fast,.15s) ease}
+.fdrop:hover,.fdrop:focus-visible{border-color:var(--navy-ink);outline:none}
+.fdrop.over{background:var(--navy-soft);border-color:var(--navy-ink);border-style:solid}
+.fdrop .fi{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--navy);box-shadow:var(--sh-1);flex:none}
+.fdrop .ft{min-width:0}
+.fdrop b{display:block;font-size:var(--f-m);font-weight:700;color:var(--ink)}
+.fdrop small{display:block;margin-top:2px;font-size:var(--f-s);color:var(--ink-3);font-weight:500}
+.fdrop .fpick{margin-left:auto;flex:none;pointer-events:none}
+.fdrop .mo{display:none}
+.flist{display:flex;flex-direction:column;gap:8px}
+.flist:not(:empty){margin-top:10px}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-m);background:var(--card,#fff);box-shadow:var(--sh-1)}
+.fbadge{width:34px;height:40px;border-radius:7px;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;letter-spacing:0}
+.fbadge.x{background:#1D6F42}.fbadge.p{background:#D9453C}
+.frow .fn{min-width:0;flex:1}
+.frow .fn b{display:block;font-size:var(--f-m);font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .fn small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--f-s);color:var(--ink-3)}
+.frow .fn small .spin{width:12px;height:12px;border-width:2px;border-color:var(--line);border-top-color:var(--navy-ink)}
+.frow.err .fn small{color:var(--red)}
+.frow .fretry{font:inherit;font-weight:700;color:var(--navy-ink);text-decoration:underline;padding:0;background:none;cursor:pointer}
+.frow .fdel{width:40px;padding:0;flex:none}
+@media (max-width:640px),(hover:none){.fdrop .fpick,.fdrop .pc{display:none}.fdrop .mo{display:inline}}
 .photos{display:flex;gap:var(--s-3);flex-wrap:wrap;align-items:center}
 .ph{position:relative;width:104px;height:104px;border-radius:var(--r-m);background:var(--fill);overflow:hidden}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1105,6 +1128,11 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
             <label class="field">예금주<input class="inp" id="bHolder" placeholder="예금주"></label>
           </div>
           <div class="pay-chk" id="bBankChk"></div>
+          <div id="bFilesBox" hidden>
+            <h3 class="bsub">파일 첨부 <span>견적서 · 거래명세서 · 세금계산서 — 엑셀 · PDF</span></h3>
+            <label class="fdrop" id="bDrop" for="bDoc" tabindex="0"><span class="fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg></span><span class="ft"><b><span class="pc">파일을 여기에 끌어다 놓으세요</span><span class="mo">눌러서 파일을 고르세요</span></b><small>엑셀(xlsx · xls) · PDF · 한 개 5MB까지, 최대 5개</small></span><span class="btn sm soft fpick">파일 고르기</span></label>
+            <div class="flist" id="bFiles"></div><input id="bDoc" type="file" accept=".xlsx,.xls,.pdf,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+          </div>
           <h3 class="bsub">사진 첨부 <span><span id="bPhotoHint"></span> — 사장님 앱에서 같이 보입니다</span></h3>
           <div class="photos" id="bPhotos"></div><input id="bFile" type="file" accept="image/*" multiple hidden>
           <div class="form-foot"><span style="flex:1"></span><button class="btn sm quiet danger" id="bClear">전체 삭제</button></div>
@@ -1170,7 +1198,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.01-2'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.01-3'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -2218,7 +2246,7 @@ async function loadOrder(id){
 /* =========================================================
    관리비 · 택배비 청구 (비품과 같은 흐름: 입력 → 멘트 → 청구 완료 처리 → 사장님 앱)
    ========================================================= */
-const BL = { kind:'', orderId:null, done:false, photos:[], conf:{}, saving:false, mem:{} };
+const BL = { kind:'', orderId:null, done:false, photos:[], files:[], conf:{}, saving:false, mem:{} };
 function shortName(st){ const map={'구월길병원점':'구월점','구월로데오점':'로데오점'}; return map[st] || String(st||'').replace(/^(인천|부천)/,''); }
 function prevMonth(){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 function billKey(){ return 'supplyBill:'+$('store').value+':'+BL.kind; }
@@ -2229,6 +2257,18 @@ function billKey(){ return 'supplyBill:'+$('store').value+':'+BL.kind; }
   $('bFile').addEventListener('change', async e=>{ reopenBill(); const n0=BL.photos.length; for(const f of [...e.target.files].slice(0,4)){ try{ BL.photos.push({data:await shrinkImage(f)}); }catch(x){ toast('사진을 읽지 못했습니다','bad'); } } e.target.value=''; renderPhotos(n0); renderBill(); });
   $('bPhotos').addEventListener('click', async e=>{ const x=e.target.closest('[data-pi]'); if(!x) return; const ph=x.closest('.ph'); await anim(ph,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(.7)'}],{duration:D.fast,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{}); BL.photos.splice(+x.dataset.pi,1); reopenBill(); renderPhotos(); renderBill(); });
   $('bDone').onclick=completeBill;
+  $('bDoc').addEventListener('change', e=>{ addFiles([...e.target.files]); e.target.value=''; });
+  { const dz=$('bDrop'); dz.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('bDoc').click(); } });
+    // 파일을 화면 아무 데나 떨어뜨려도 창이 그 파일로 넘어가지 않게 막고, 기타비용 화면이면 첨부로 받음
+    const hasFiles=e=>e.dataTransfer && [...(e.dataTransfer.types||[])].includes('Files'), onEtc=()=>BL.kind==='그외' && !$('pane-청구').hidden;
+    let depth=0;
+    window.addEventListener('dragenter',e=>{ if(!hasFiles(e)) return; depth++; if(onEtc()) dz.classList.add('over'); });
+    window.addEventListener('dragleave',e=>{ if(!hasFiles(e)) return; depth=Math.max(0,depth-1); if(!depth) dz.classList.remove('over'); });
+    window.addEventListener('dragover',e=>{ if(!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect=onEtc()?'copy':'none'; });
+    window.addEventListener('drop',e=>{ if(!hasFiles(e)) return; e.preventDefault(); depth=0; dz.classList.remove('over'); if(onEtc()) addFiles([...e.dataTransfer.files]); }); }
+  $('bFiles').addEventListener('click', async e=>{ const row=e.target.closest('.frow'); if(!row) return; const f=BL.files[+row.dataset.i]; if(!f) return;
+    if(e.target.closest('[data-fretry]')){ uploadFile(f); return; }
+    if(e.target.closest('[data-fdel]')){ await anim(row,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(12px)'}],{duration:D.fast,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{}); const i=BL.files.indexOf(f); if(i>=0) BL.files.splice(i,1); f.gone=true; reopenBill(); saveBillDraft(); renderFiles(); renderBill(); } });
   ['bEtcTitle','bEtcDetail'].forEach(id=>$(id).addEventListener('input',()=>{ reopenBill(); saveBillDraft(); renderBill(); }));
   $('bEtcEg').addEventListener('click',e=>{ const c=e.target.closest('[data-eg]'); if(!c) return; reopenBill(); $('bEtcTitle').value=c.dataset.eg; saveBillDraft(); renderBill(); $('bEtcDetail').focus(); });
   $('bLines').addEventListener('input',e=>{ const el=e.target.closest('[data-lk]'); if(!el) return; const l=BL.lines[+el.closest('.xl-row').dataset.i]; if(!l) return; reopenBill();
@@ -2242,6 +2282,45 @@ function billKey(){ return 'supplyBill:'+$('store').value+':'+BL.kind; }
   $('bCopyLine').onclick=e=>copyText(billData().msgs[1], '송금용 한 줄을 복사했습니다', e.currentTarget);
   $('bState').addEventListener('click', e=>{ if(e.target.closest('#newBill')){ try{ localStorage.removeItem(billKey()); }catch(x){} openBill(true); anim($('pane-청구'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}]); window.scrollTo({top:0}); } });
 })();
+/* ---- 파일 첨부 (기타비용 청구건 · 엑셀·PDF) — 고르는 즉시 서버에 올리고, 청구에는 파일 번호만 담음 ---- */
+const FILE_MAX=5, FILE_BYTES=5*1024*1024, FILE_SIG={pdf:'25504446',xlsx:'504b0304',xls:'d0cf11e0'};
+function fileSize(n){ n=Number(n)||0; return n>=1048576 ? (n/1048576).toFixed(1).replace(/\.0$/,'')+'MB' : Math.max(1,Math.round(n/1024))+'KB'; }
+function fileExt(name){ return (String(name||'').match(/\.([A-Za-z0-9]+)$/)||['',''])[1].toLowerCase(); }
+function readB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>rej(new Error('파일을 읽지 못했습니다')); r.readAsDataURL(file); }); }
+async function addFiles(list){
+  if(BL.kind!=='그외' || !list.length) return;
+  const n0=BL.files.length; let added=0;
+  for(const file of list){
+    const ext=fileExt(file.name);
+    if(/^image\//.test(file.type)){ toast('사진은 아래 「사진 첨부」에 넣어 주세요','bad'); continue; }
+    if(!FILE_SIG[ext]){ toast('엑셀(xlsx · xls)과 PDF만 넣을 수 있습니다','bad'); continue; }
+    if(!file.size){ toast(`「${file.name}」 파일이 비어 있습니다`,'bad'); continue; }
+    if(file.size>FILE_BYTES){ toast(`「${file.name}」 파일이 5MB를 넘습니다`,'bad'); continue; }
+    if(BL.files.some(f=>f.name===file.name && f.size===file.size)){ toast('이미 넣은 파일입니다'); continue; }
+    if(BL.files.length>=FILE_MAX){ toast(`파일은 최대 ${FILE_MAX}개까지 넣을 수 있습니다`,'bad'); break; }
+    const f={name:file.name, size:file.size, type:ext, st:'up', file}; BL.files.push(f); added++; uploadFile(f);
+  }
+  if(!added) return;
+  reopenBill(); renderFiles(n0); renderBill();
+}
+async function uploadFile(f){
+  f.st='up'; f.err=''; renderFiles(); renderBill();
+  try{
+    if(!f.b64) f.b64=await readB64(f.file);
+    { const h=atob(f.b64.slice(0,8)).slice(0,4).split('').map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''); if(h!==FILE_SIG[f.type]) throw new Error('파일 내용이 '+f.type+' 형식이 아닙니다'); }
+    const r=await api(null,{action:'file', name:f.name, b64:f.b64});
+    if(!r || !r.ok || !r.id) throw new Error((r&&r.error)||'올리기 실패');
+    f.id=r.id; f.st='ok'; f.b64=null; f.file=null;
+  }catch(e){ f.st='err'; f.err=String(e.message||e).replace(/^(Error|Exception):\s*/,''); if(!f.gone) toast(`「${f.name}」 파일을 올리지 못했습니다`,'bad'); }
+  if(f.gone) return;
+  saveBillDraft(); renderFiles(); renderBill();
+}
+function fileList(){ return (BL.files||[]).filter(f=>f.id).map(f=>({id:f.id, name:f.name, size:f.size, type:f.type})); }
+function renderFiles(animFrom){
+  const box=$('bFiles'); if(!box) return;
+  box.innerHTML=(BL.files||[]).map((f,i)=>`<div class="frow${f.st==='err'?' err':''}" data-i="${i}"><span class="fbadge ${f.type==='pdf'?'p':'x'}">${f.type==='pdf'?'PDF':'XLS'}</span><div class="fn"><b title="${esc(f.name)}">${esc(f.name)}</b><small>${fileSize(f.size)} · ${f.st==='up'?'<span class="spin"></span>올리는 중':f.st==='err'?`올리지 못했습니다${f.err&&/형식|큽니다/.test(f.err)?' ('+esc(f.err)+')':''}${f.b64||f.file?' <button type="button" class="fretry" data-fretry>다시 올리기</button>':''}`:'올림 완료'}</small></div><button type="button" class="btn quiet danger fdel" data-fdel title="빼기" aria-label="${esc(f.name)} 빼기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`).join('');
+  if(animFrom!=null) stagger(qsa('.frow',box).slice(animFrom),{y:-8,dur:300});
+}
 function shrinkImage(file){
   return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>{ const im=new Image(); im.onerror=rej; im.onload=()=>{
     const max=1600, k=Math.min(1, max/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
@@ -2260,17 +2339,17 @@ async function openBill(reset){
   const st=$('store').value, k=BL.kind;
   const etc=k==='그외';
   $('bTitle').textContent = kn(k)+(etc?' 청구건':' 청구'); $('bHint').textContent = etc ? '마케팅비 · 수리비처럼 비품·관리비·택배비가 아닌 청구' : k==='관리비' ? '고지서를 보고 금액·납기일만 넣으세요' : '택배사 월정산표를 보고 금액·건수만 넣으세요';
-  $('bEtc').hidden=!etc; $('bAmtF').hidden=etc; $('bDueT').textContent = etc ? '입금 기한 (선택)' : '납기일'; $('bAccSub').textContent = etc ? '수리 업체 · 광고 대행사 등 돈을 받을 곳' : '한 번 청구하면 다음 달부터 자동으로 채워집니다';
+  $('bEtc').hidden=!etc; $('bFilesBox').hidden=!etc; $('bAmtF').hidden=etc; $('bDueT').textContent = etc ? '입금 기한 (선택)' : '납기일'; $('bAccSub').textContent = etc ? '수리 업체 · 광고 대행사 등 돈을 받을 곳' : '한 번 청구하면 다음 달부터 자동으로 채워집니다';
   $('bEtcTitle').value=''; $('bEtcDetail').value=''; BL.lines=[{name:'',amount:0}]; BL.baseTitle='';
   $('bDueL').hidden = !(k==='관리비'||etc); $('bCntL').hidden = k!=='택배비'; $('bCarL').hidden = k!=='택배비';
   $('bPhotoHint').textContent = etc ? '견적서 · 영수증 · 작업 사진' : k==='관리비' ? '관리비 고지서 사진' : '택배 정산현황 사진';
   $('bResLabel').textContent = etc ? '청구 금액' : k==='관리비' ? '납부 금액' : '정산 금액';
   $('bBank').placeholder = k==='택배비' ? '카카오뱅크' : '신한은행';
-  Object.assign(BL,{orderId:null, done:false, lost:false, baseMonth:'', photos: reset ? [] : (BL.mem[st+'|'+k]||loadPh(st,k))});
+  (BL.files||[]).forEach(f=>{ f.gone=true; }); Object.assign(BL,{orderId:null, done:false, lost:false, baseMonth:'', files:[], photos: reset ? [] : (BL.mem[st+'|'+k]||loadPh(st,k))});
   ['bAmt','bDue','bCnt'].forEach(id=>$(id).value=''); $('bMonth').value = etc ? thisMonth() : prevMonth(); $('bCar').value='로젠';
   $('bShort').value=shortName(st); $('bBank').value=''; $('bAcc').value=''; $('bHolder').value='';
-  if(!reset){ try{ const d=JSON.parse(localStorage.getItem(billKey())||'null'); if(d){ ['bMonth','bAmt','bDue','bCnt','bCar','bShort','bBank','bAcc','bHolder'].forEach(id=>{ if(d[id]!=null) $(id).value=d[id]; }); BL.orderId=d.orderId||null; BL.done=!!d.done; BL.baseMonth=d.baseMonth||(d.done?d.bMonth:''); if(etc){ $('bEtcTitle').value=d.title||''; $('bEtcDetail').value=d.detail||''; BL.lines=(Array.isArray(d.lines)&&d.lines.length)?d.lines:[{name:'',amount:0}]; BL.baseTitle=d.baseTitle||''; } } }catch(e){} }
-  if(etc){ renderLines(); syncEtcAmt(); }
+  if(!reset){ try{ const d=JSON.parse(localStorage.getItem(billKey())||'null'); if(d){ ['bMonth','bAmt','bDue','bCnt','bCar','bShort','bBank','bAcc','bHolder'].forEach(id=>{ if(d[id]!=null) $(id).value=d[id]; }); BL.orderId=d.orderId||null; BL.done=!!d.done; BL.baseMonth=d.baseMonth||(d.done?d.bMonth:''); if(etc){ $('bEtcTitle').value=d.title||''; $('bEtcDetail').value=d.detail||''; BL.lines=(Array.isArray(d.lines)&&d.lines.length)?d.lines:[{name:'',amount:0}]; BL.baseTitle=d.baseTitle||''; BL.files=(Array.isArray(d.files)?d.files:[]).filter(f=>f&&f.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,st:'ok'})); } } }catch(e){} }
+  if(etc){ renderLines(); syncEtcAmt(); } renderFiles();
   if(!$('bMonth').value) $('bMonth').value = etc ? thisMonth() : prevMonth();
   setNum($('bResAmt'), num($('bAmt').value));
   renderPhotos(); renderBill();
@@ -2295,7 +2374,7 @@ function reopenBill(){ // 완료(또는 불러온) 청구를 고치기 시작하
   if(!BL.done) return; BL.done=false; BL.lost=false;
   toast('고친 내용은 「청구 완료 처리」를 다시 눌러야 반영됩니다');
 }
-function saveBillDraft(){ const d={orderId:BL.orderId, done:BL.done, baseMonth:BL.baseMonth||''}; if(BL.kind==='그외'){ d.title=$('bEtcTitle').value; d.detail=$('bEtcDetail').value; d.lines=BL.lines; d.baseTitle=BL.baseTitle||''; } ['bMonth','bAmt','bDue','bCnt','bCar','bShort','bBank','bAcc','bHolder'].forEach(id=>d[id]=$(id).value); try{ localStorage.setItem(billKey(), JSON.stringify(d)); }catch(e){} }
+function saveBillDraft(){ const d={orderId:BL.orderId, done:BL.done, baseMonth:BL.baseMonth||''}; if(BL.kind==='그외'){ d.title=$('bEtcTitle').value; d.detail=$('bEtcDetail').value; d.lines=BL.lines; d.baseTitle=BL.baseTitle||''; d.files=fileList(); } ['bMonth','bAmt','bDue','bCnt','bCar','bShort','bBank','bAcc','bHolder'].forEach(id=>d[id]=$(id).value); try{ localStorage.setItem(billKey(), JSON.stringify(d)); }catch(e){} }
 function billData(){
   const k=BL.kind, amt=num($('bAmt').value), [y,m]=$('bMonth').value.split('-'), sh=$('bShort').value.trim()||shortName($('store').value);
   const bank=$('bBank').value.trim(), acc=$('bAcc').value.trim(), holder=$('bHolder').value.trim(), due=$('bDue').value, cnt=$('bCnt').value, car=$('bCar').value.trim()||'로젠';
@@ -2330,8 +2409,9 @@ function renderBill(){
   { const c=$('bBankChk'); if(c) c.innerHTML=bankChip(bankCheck(b.bank,b.acc)); }
   const lineOk=!!(b.bank||b.acc||b.amt); $('bLineBox').classList.toggle('blank',!lineOk); $('bCopyLine').disabled=!lineOk;
   const miss=[]; if(!b.amt) miss.push('금액'); if(!b.bank||!b.acc) miss.push('받는 계좌'); if(b.k==='관리비'&&!b.due) miss.push('납기일'); if(b.k==='택배비'&&!b.cnt) miss.push('건수'); if(b.k==='그외'&&!b.title) miss.unshift('청구 제목');
-  $('bCheck').innerHTML = BL.done ? `<span class="chip ok">${IC.check}청구 완료</span>` : miss.length ? `<span class="chip wait">${miss.join(' · ')} 입력 필요</span>` : `<span class="chip ok">${IC.check}멘트 준비 완료</span>`;
-  if(!BL._completing){ const d=$('bDone'); d.hidden=!!BL.done; d.disabled = !!miss.length || BL.done || BL.saving || !!(BL.orderId && obAll()['bill:'+BL.orderId]); if(BL.saving) d.innerHTML='<span class="spin"></span>저장하는 중'; else d.textContent='청구 완료 처리'; }
+  const fUp=b.k==='그외' ? (BL.files||[]).filter(f=>f.st==='up').length : 0, fErr=b.k==='그외' ? (BL.files||[]).filter(f=>f.st==='err').length : 0, fBlock=fUp ? '파일 올리는 중 — 잠시만 기다려 주세요' : fErr ? '올리지 못한 파일이 있습니다 — 다시 올리거나 빼 주세요' : '';
+  $('bCheck').innerHTML = BL.done ? `<span class="chip ok">${IC.check}청구 완료</span>` : miss.length ? `<span class="chip wait">${miss.join(' · ')} 입력 필요</span>` : fBlock ? `<span class="chip ${fErr&&!fUp?'bad':'wait'}">${fBlock}</span>` : `<span class="chip ok">${IC.check}멘트 준비 완료</span>`;
+  if(!BL._completing){ const d=$('bDone'); d.hidden=!!BL.done; d.disabled = !!miss.length || !!fBlock || BL.done || BL.saving || !!(BL.orderId && obAll()['bill:'+BL.orderId]); if(BL.saving) d.innerHTML='<span class="spin"></span>저장하는 중'; else d.textContent='청구 완료 처리'; }
   $('bState').innerHTML = BL._completing ? '' : BL.done ? `<div class="res-state">${IC.check}청구 완료 · 사장님 앱 「입금 대기」에 올라갔습니다</div><button class="btn soft" id="newBill" style="margin-top:8px;width:100%">${IC.plus}새 청구 작성</button>`
     : (BL.queued || obAll()['bill:'+BL.orderId]) ? `<div class="res-note"><span class="chip bad">서버로 보내는 중 — 이 기기에 보관됨 · 자동으로 다시 보냅니다</span></div>`
     : BL.lost ? `<div class="res-note"><span class="chip bad">서버에 저장되지 않은 청구입니다 — 「청구 완료 처리」를 눌러야 대표님께 전달됩니다</span></div>`
@@ -2345,7 +2425,7 @@ async function completeBill(){
   BL.saving=true; renderBill();
   const id=(BL.orderId && b.month===BL.baseMonth && (b.k!=='그외' || !BL.baseTitle || b.title===BL.baseTitle)) ? BL.orderId : newId(); // 기타비용: 제목이 바뀌면 새 청구
   const order={ id, kind:b.k, store:st, month:b.month, date:new Date().toISOString().slice(0,10), amount:b.amt,
-    dueDate:b.due, count:b.cnt, carrier:b.k==='택배비'?b.car:'', short:b.sh, photos:[], items:[], ...(b.k==='그외'?{title:b.title, detail:b.detail, lines:b.lines}:{}),
+    dueDate:b.due, count:b.cnt, carrier:b.k==='택배비'?b.car:'', short:b.sh, photos:[], items:[], ...(b.k==='그외'?{title:b.title, detail:b.detail, lines:b.lines, files:fileList()}:{}),
     pays:[{label: b.k==='그외' ? b.title : `${b.k} ${Number(b.month.slice(5))}월분`, bank:b.bank, acc:b.acc, holder:b.holder, amount:b.amt, line:b.line}], msg:b.msgs.join('\n\n') };
   const it={ key:'bill:'+id, kind:'bill', order, photos:BL.photos.map(p=>({id:p.id||null, data:p.id?null:p.data})), at:Date.now() };
   BL.orderId=id; BL.baseMonth=b.month; BL.baseTitle=b.title||''; saveBillDraft();
@@ -2365,6 +2445,7 @@ async function loadBill(o){
   $('bMonth').value=o.month; $('bAmt').value=(Number(o.amount)||0).toLocaleString('ko-KR'); $('bDue').value=o.dueDate||''; $('bCnt').value=o.count||''; $('bCar').value=o.carrier||'로젠'; $('bShort').value=o.short||shortName(o.store);
   const p=(o.pays||[])[0]||{}; $('bBank').value=p.bank||''; $('bAcc').value=p.acc||''; $('bHolder').value=p.holder||'';
   if(o.kind==='그외'){ $('bEtcTitle').value=o.title||''; $('bEtcDetail').value=o.detail||''; BL.lines=(Array.isArray(o.lines)&&o.lines.length)?o.lines.map(l=>({name:l.name||'',amount:Number(l.amount)||0})):[{name:'',amount:Number(o.amount)||0}]; BL.baseTitle=o.title||''; renderLines(); syncEtcAmt(); }
+  (BL.files||[]).forEach(f=>{ f.gone=true; }); BL.files=(o.kind==='그외'&&Array.isArray(o.files)?o.files:[]).filter(f=>f&&f.id).map(f=>({id:f.id,name:f.name,size:f.size,type:f.type,st:'ok'})); renderFiles();
   BL.orderId=o.id; BL.done=true; BL.lost=false; BL.baseMonth=o.month; BL.photos=(o.photos||[]).map(id=>({id})); saveBillDraft(); renderPhotos(); renderBill(); renderFold(o.kind);
   (o.photos||[]).forEach(async (id,i)=>{ try{ const r=await api({action:'photo',id}); if(r.ok && BL.photos[i] && BL.photos[i].id===id){ BL.photos[i].data=r.data; renderPhotos(); } }catch(e){} });
 }
