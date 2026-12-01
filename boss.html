@@ -97,8 +97,9 @@ a{color:var(--navy-ink)}
 .kind.k-비품{background:var(--k-supply-soft);color:var(--k-supply)}
 .kind.k-관리비{background:var(--k-fee-soft);color:var(--k-fee)}
 .kind.k-택배비{background:var(--k-ship-soft);color:var(--k-ship)}
+.kind.k-그외{background:#EEECF7;color:#6C5BB0}
 .dot{display:inline-flex;align-items:center;gap:7px}
-.dot.k-비품::before{background:var(--k-supply)} .dot.k-관리비::before{background:var(--k-fee)} .dot.k-택배비::before{background:var(--k-ship)}
+.dot.k-비품::before{background:var(--k-supply)} .dot.k-관리비::before{background:var(--k-fee)} .dot.k-택배비::before{background:var(--k-ship)} .dot.k-그외::before{background:#6C5BB0}
 .dot.ok::before{background:var(--green)} .dot.wait::before{background:var(--orange)}
 .sk{position:relative;overflow:hidden;background:#E8ECF1;border-radius:8px}
 .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:translateX(-100%);animation:shimmer 1.1s var(--ease-io) infinite}
@@ -222,7 +223,7 @@ a{color:var(--navy-ink)}
 .mk b{font-weight:700;color:var(--ink);text-align:right}
 .mk .tr{height:6px;border-radius:3px;background:var(--fill-2);overflow:hidden}
 .mk .tr i{display:block;height:100%;border-radius:3px;transform-origin:left;transform:scaleX(var(--p,0));transition:transform var(--d-slow) var(--ease)}
-.mk.k-비품 .tr i{background:var(--k-supply)} .mk.k-관리비 .tr i{background:var(--k-fee)} .mk.k-택배비 .tr i{background:var(--k-ship)}
+.mk.k-비품 .tr i{background:var(--k-supply)} .mk.k-관리비 .tr i{background:var(--k-fee)} .mk.k-택배비 .tr i{background:var(--k-ship)} .mk.k-그외 .tr i{background:#6C5BB0}
 .m-stores{margin-top:var(--s-4);border-top:1px solid var(--line);padding-top:var(--s-2)}
 .ms{display:flex;align-items:center;gap:var(--s-2);width:100%;padding:9px 6px;border-radius:var(--r-s);font-size:var(--f-m);transition:background-color var(--d-fast)}
 .ms:active{background:var(--fill)}
@@ -287,6 +288,8 @@ a{color:var(--navy-ink)}
 .tabs-row{position:sticky;top:0;z-index:20;margin:var(--s-4) -16px 0;padding:var(--s-3) 16px;background:var(--bg)}
 .tabs-row::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),rgba(243,245,248,0));pointer-events:none}
 .tabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;border-radius:18px;background:var(--card);box-shadow:var(--sh-1)}
+.det-tx{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--f-m);line-height:1.55;color:var(--ink);padding:12px 14px;border-radius:var(--r-m);background:var(--fill)}
+#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#tabs .tab-ind{width:calc((100% - 10px) / 5)}@media (max-width:420px){#tabs .tab{font-size:13px;padding:0 2px}}
 .tab-ind{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 4);border-radius:var(--r-m);background:var(--navy);transform:translateX(calc(var(--i) * 100%));transition:transform var(--d-slow) var(--spring-soft)}
 .tab{position:relative;height:42px;font-size:var(--f-s);font-weight:700;color:var(--ink-3);border-radius:var(--r-m);display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:color var(--d-base) ease,transform var(--d-base) var(--spring)}
 .tab:active{transform:scale(.95);transition-duration:90ms}
@@ -634,6 +637,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-vt) 
         <button class="tab" role="tab" data-tab="비품">비품</button>
         <button class="tab" role="tab" data-tab="택배비">택배비</button>
         <button class="tab" role="tab" data-tab="관리비">관리비</button>
+        <button class="tab" role="tab" data-tab="그외">그 외</button>
       </nav>
     </div>
     <div id="panel" data-flip="panel"></div>
@@ -645,7 +649,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-vt) 
     <div class="wb-list" id="allList" style="margin-top:var(--s-4)"></div>
   </main>
 
-  <footer>We Vape — W 결재함 (비품 · 관리비 · 택배비)<br>Copyright © 2026 Dae Woon Jang. All Rights Reserved.<br>내부 운영 자료 · 외부 공유를 금합니다</footer>
+  <footer>We Vape — W 결재함 (비품 · 관리비 · 택배비 · 그 외)<br>Copyright © 2026 Dae Woon Jang. All Rights Reserved.<br>내부 운영 자료 · 외부 공유를 금합니다</footer>
 </div>
 
 <div class="sheet" id="sheet"><div class="scrim" id="sheetScrim"></div><div class="in" id="sheetIn"></div></div>
@@ -778,7 +782,7 @@ function cpLine(l){ return fixLine(l).line; }
 function kindOf(r){ return r.kind||'비품'; }
 function dday(d){ if(!d) return null; const t=new Date(); t.setHours(0,0,0,0); return Math.round((new Date(String(d).slice(0,10)+'T00:00:00')-t)/86400000); }
 function accDigits(l){ const m=String(l||'').match(/\d[\d-]{8,}\d/); return m?m[0].replace(/-/g,''):''; }
-function accChanged(r){ if(kindOf(r)==='비품') return false; const prev=B.rows.filter(x=>x.id!==r.id && x.store===r.store && kindOf(x)===kindOf(r) && String(x.savedAt)<String(r.savedAt)).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
+function accChanged(r){ if(kindOf(r)==='비품'||kindOf(r)==='그외') return false; const prev=B.rows.filter(x=>x.id!==r.id && x.store===r.store && kindOf(x)===kindOf(r) && String(x.savedAt)<String(r.savedAt)).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
   if(!prev) return false; const a=accDigits(payLines(prev)[0]), b=accDigits(payLines(r)[0]); return !!(a && b && a!==b); }
 function mmdd(d){ const s=String(d||'').slice(0,10).split('-'); return s.length===3 ? `${Number(s[1])}월 ${Number(s[2])}일` : ''; }
 const amtOf=r=>Number(r.payTotal)||Number(r.itemTotal)||0;
@@ -791,10 +795,11 @@ function storeStat(st){ const m=curMonth(), all=B.rows.filter(r=>r.store===st), 
   return {cnt:now.length, amt:now.reduce((a,r)=>a+amtOf(r),0), wait:w.length, waitAmt:w.reduce((a,r)=>a+amtOf(r),0)}; }
 
 /* ───────── 부품 (실제 화면과 사용법 안내가 같이 씀) ───────── */
-function dueChip(r){ if(r.paid||!r.dueDate) return ''; const n=dday(r.dueDate); return `<span class="chip due ${n<=3?'soon':''}">납기 ${esc(String(r.dueDate).slice(5).replace('-','/'))}${n!=null?(n<0?' · 지남':n===0?' · 오늘':' · D-'+n):''}</span>`; }
-function metaOf(r){ const k=kindOf(r); return k==='비품' ? '품목 '+r.count+'개' : k==='택배비' ? (r.billCount||0)+'건'+(r.carrier?' · '+esc(r.carrier):'')+(r.photoCount?' · 사진 '+r.photoCount+'장':'') : (r.photoCount?'고지서 사진 '+r.photoCount+'장':''); }
-function titleOf(r){ const k=kindOf(r); return k==='비품' ? `비품 주문 · 품목 ${r.count}개` : k==='관리비' ? `${mNum(r.month)}월분 관리비` : `${mNum(r.month)}월분 택배비${r.billCount?' '+r.billCount+'건':''}`; }
-function rowMeta(r){ const k=kindOf(r); return `${mmdd(r.date)} ${k==='비품'?'주문':'청구'}${k==='관리비'&&r.dueDate?' · 납기 '+mmdd(r.dueDate):''}${k==='택배비'&&r.carrier?' · '+esc(r.carrier):''}${r.photoCount?' · 사진 '+r.photoCount+'장':''}`; }
+function dueChip(r){ if(r.paid||!r.dueDate) return ''; const n=dday(r.dueDate); return `<span class="chip due ${n<=3?'soon':''}">${kindOf(r)==='그외'?'기한':'납기'} ${esc(String(r.dueDate).slice(5).replace('-','/'))}${n!=null?(n<0?' · 지남':n===0?' · 오늘':' · D-'+n):''}</span>`; }
+function kn(k){ return k==='그외' ? '그 외' : k; }
+function metaOf(r){ const k=kindOf(r); if(k==='그외') return esc(String(r.title||'그 외 청구'))+(r.photoCount?' · 사진 '+r.photoCount+'장':''); return k==='비품' ? '품목 '+r.count+'개' : k==='택배비' ? (r.billCount||0)+'건'+(r.carrier?' · '+esc(r.carrier):'')+(r.photoCount?' · 사진 '+r.photoCount+'장':'') : (r.photoCount?'고지서 사진 '+r.photoCount+'장':''); }
+function titleOf(r){ const k=kindOf(r); if(k==='그외') return String(r.title||'').trim() || `${mNum(r.month)}월분 그 외 청구`; return k==='비품' ? `비품 주문 · 품목 ${r.count}개` : k==='관리비' ? `${mNum(r.month)}월분 관리비` : `${mNum(r.month)}월분 택배비${r.billCount?' '+r.billCount+'건':''}`; }
+function rowMeta(r){ const k=kindOf(r); return `${mmdd(r.date)} ${k==='비품'?'주문':'청구'}${k==='관리비'&&r.dueDate?' · 납기 '+mmdd(r.dueDate):''}${k==='그외'&&r.dueDate?' · 입금 기한 '+mmdd(r.dueDate):''}${k==='택배비'&&r.carrier?' · '+esc(r.carrier):''}${r.photoCount?' · 사진 '+r.photoCount+'장':''}`; }
 function paidStamp(r){ return String(r.paidAt||'').slice(5,16).replace('-','/'); }
 function statusChips(r){ return r.paid?`<span class="chip ok">${IC.check}입금 완료 ${esc(paidStamp(r))}</span>${r.ack?`<span class="chip ok">${IC.check}지점 확인</span>`:'<span class="chip mute">지점 확인 전</span>'}`:`<span class="chip wait">입금 대기</span>${dueChip(r)}`; }
 const WARN_HTML=`<div class="warn">${IC.warn}<span>지난번 청구와 받는 계좌가 다릅니다 — 확인 후 입금하세요</span></div>`;
@@ -808,7 +813,7 @@ function evPaint(id){ const o=B.cache[id]; if(!o) return; qsa(`.pc[data-pc="${CS
 function pcHTML(r,{showStore=false,warn=false}={}){
   const k=kindOf(r), lines=payLines(r), id=esc(r.id);
   return `<article class="pc" data-pc="${id}" data-flip="pc-${id}">
-    <div class="pc-top"><span class="kind k-${esc(k)}">${esc(k)}</span>${showStore?`<b class="pc-store">${esc(r.store)}</b>`:''}<span class="pc-when">${k!=='비품'?mNum(r.month)+'월분 · ':''}${mmdd(r.date)} ${k==='비품'?'주문':'청구'}</span>${dueChip(r)}</div>
+    <div class="pc-top"><span class="kind k-${esc(k)}">${esc(kn(k))}</span>${showStore?`<b class="pc-store">${esc(r.store)}</b>`:''}<span class="pc-when">${k!=='비품'?mNum(r.month)+'월분 · ':''}${mmdd(r.date)} ${k==='비품'?'주문':'청구'}</span>${dueChip(r)}</div>
     <div class="pc-amt n">${won(amtOf(r))}</div><div class="pc-meta">${metaOf(r)}<span class="pc-ev">${evCard(r)}</span></div>
     ${lines.length ? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(cpLine(l))}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음 — 지점에 확인해 주세요</div>'}
     ${warn?WARN_HTML:''}
@@ -816,7 +821,7 @@ function pcHTML(r,{showStore=false,warn=false}={}){
   </article>`;
 }
 function rowHTML(r,showKind=true){ const k=kindOf(r);
-  return `<button class="h-row ${showKind?'':'nokind'}" data-open="${esc(r.id)}" data-flip="hr-${esc(r.id)}">${showKind?`<span class="kind k-${esc(k)}">${esc(k)}</span>`:''}
+  return `<button class="h-row ${showKind?'':'nokind'}" data-open="${esc(r.id)}" data-flip="hr-${esc(r.id)}">${showKind?`<span class="kind k-${esc(k)}">${esc(kn(k))}</span>`:''}
     <span style="min-width:0"><span class="ttl">${titleOf(r)}</span><span class="meta">${rowMeta(r)}</span><span class="st">${statusChips(r)}</span></span><span class="amt n">${won(amtOf(r))}</span></button>`; }
 function histHTML(rows,showKind){
   if(!rows.length) return '<div class="empty">아직 내역이 없습니다</div>';
@@ -889,7 +894,7 @@ function monthList(){ const ms=B.rows.map(r=>String(r.month)).filter(m=>/^\d{4}-
   const out=[]; let [y,m]=a.split('-').map(Number); while(`${y}-${pad2(m)}`<=z){ out.push(`${y}-${pad2(m)}`); m++; if(m>12){m=1;y++;} if(out.length>120) break; } return out; }
 function renderMonth({animate=false,dir=0}={}){
   const ms=monthList(); if(!B.month||ms.indexOf(B.month)<0) B.month=ms.includes(curMonth())?curMonth():ms[ms.length-1];
-  const m=B.month, i=ms.indexOf(m), rows=B.rows.filter(r=>r.month===m), kinds=['비품','관리비','택배비'];
+  const m=B.month, i=ms.indexOf(m), rows=B.rows.filter(r=>r.month===m), kinds=['비품','관리비','택배비','그외'];
   const tot=rows.reduce((a,r)=>a+amtOf(r),0), paid=rows.filter(r=>r.paid).reduce((a,r)=>a+amtOf(r),0), wsum=tot-paid, wn=rows.filter(r=>!r.paid).length;
   const ks=kinds.map(k=>rows.filter(r=>kindOf(r)===k).reduce((a,r)=>a+amtOf(r),0)), kmax=Math.max(1,...ks);
   $('mLabel').textContent=`${m.slice(0,4)}년 ${mNum(m)}월`; $('mPrev').disabled=i<=0; $('mNext').disabled=i>=ms.length-1;
@@ -898,7 +903,7 @@ function renderMonth({animate=false,dir=0}={}){
   body.innerHTML=`<div class="m-total n"><span class="num">0</span><small>원</small></div><span class="hint">청구 ${rows.length}건${wn?` · 입금 대기 ${wn}건`:rows.length?' · 모두 입금 완료':''}</span>
     <div class="m-bar"><i style="--p:0"></i></div>
     <div class="m-pw"><div><span class="dot ok">입금 완료</span><b class="n" id="mPaid">0원</b></div><div class="w"><span class="dot wait">입금 대기</span><b class="n" id="mWait">0원</b></div></div>
-    <div class="m-kinds">${kinds.map((k,j)=>`<div class="mk k-${k}"><span class="dot k-${k}">${k}</span><span class="tr"><i style="--p:0"></i></span><b class="n" data-k="${j}">0원</b></div>`).join('')}</div>
+    <div class="m-kinds">${kinds.map((k,j)=>`<div class="mk k-${k}"><span class="dot k-${k}">${kn(k)}</span><span class="tr"><i style="--p:0"></i></span><b class="n" data-k="${j}">0원</b></div>`).join('')}</div>
     <div class="m-stores">${STORES.map(st=>{ const a=rows.filter(r=>r.store===st), t=a.reduce((s,r)=>s+amtOf(r),0), w=a.filter(r=>!r.paid).length;
       return `<button class="ms ${t?'':'z'}" data-ms="${esc(st)}"><span class="nm">${esc(st)}</span>${!a.length?'':w?`<span class="chip wait">대기 ${w}건</span>`:`<span class="chip ok">${IC.check}완료</span>`}<b class="n">${t?won(t):'–'}</b></button>`; }).join('')}</div>`;
   const tEl=qs('.m-total .num',body), pEl=$('mPaid'), wEl=$('mWait'), kEls=qsa('.mk b',body);
@@ -956,10 +961,10 @@ function goHome({fromPop=false}={}){
 window.addEventListener('popstate',()=>{ if($('xp').classList.contains('show')){ closeXp(); try{ history.pushState({v:B.view,st:B.store},''); }catch(e){} return; } if($('sheet').classList.contains('show')){ closeDetail(); try{ history.pushState({v:B.view,st:B.store},''); }catch(e){} return; } if(B.view!=='home') goHome({fromPop:true}); });
 
 /* ───────── 지점 화면 ───────── */
-const TABS=['이력','비품','택배비','관리비'];
+const TABS=['이력','비품','택배비','관리비','그외'];
 function renderStore({enter=false,silent=false}={}){
   const st=B.store, s=storeStat(st);
-  $('storeHero').innerHTML=heroHTML({title:st,sub:'비품 · 관리비 · 택배비 청구',stats:[['이번 달 청구',won(s.amt),'','hsAmt',`${s.cnt}건`],['입금 대기',s.wait+'건',s.wait?'w':'','hsWait',won(s.waitAmt),'hsWaitAmt']]});
+  $('storeHero').innerHTML=heroHTML({title:st,sub:'비품 · 관리비 · 택배비 · 그 외 청구',stats:[['이번 달 청구',won(s.amt),'','hsAmt',`${s.cnt}건`],['입금 대기',s.wait+'건',s.wait?'w':'','hsWait',won(s.waitAmt),'hsWaitAmt']]});
   $('backHome').onclick=()=>goHome();
   renderWaitBox({enter,silent}); setTabUI(); renderPanel({enter});
 }
@@ -988,7 +993,7 @@ async function setTab(tab){
 $('tabs').onclick=e=>{ const t=e.target.closest('.tab'); if(t) setTab(t.dataset.tab); };
 function renderPanel({enter=false}={}){
   const p=$('panel'), k=B.tab, rows=B.rows.filter(r=>r.store===B.store&&(k==='이력'||kindOf(r)===k));
-  const name=k==='이력'?'지난 청구이력':k==='비품'?'지난 비품 주문':`지난 ${k} 청구`;
+  const name=k==='이력'?'지난 청구이력':k==='비품'?'지난 비품 주문':`지난 ${kn(k)} 청구`;
   const fill=()=>{ p.innerHTML=`<section class="card hist"><div class="h-month" style="padding-top:var(--s-3)"><b style="font-size:var(--f-l)">${name}</b><span class="hint">${rows.length}건 · 눌러서 자세히</span></div>${histHTML(rows,k==='이력')}</section>`; };
   if(enter&&!RM){ p.innerHTML=`<section class="card hist">${Array.from({length:5},()=>'<div class="sk-row"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>').join('')}</section>`;
     const st=B.store, tb=B.tab; setTimeout(()=>{ if(B.view==='store'&&B.store===st&&B.tab===tb&&qs('.sk-row',p)){ fill(); stagger(qsa('.h-month,.h-row',p),{y:10,dur:300}); } },380); }
@@ -1077,13 +1082,16 @@ async function openDetail(id){
 }
 function renderBillDetail(r,o){
   const k=kindOf(r);
-  $('sheetIn').innerHTML=sheetBar(`${esc(r.store)} · ${esc(k)} ${mNum(r.month)}월분`,`${mmdd(r.date)} 청구`)+payInfoSec(r,o,{warn:accChanged(r)})+
+  $('sheetIn').innerHTML=sheetBar(k==='그외' ? `${esc(r.store)} · ${esc(o.title||'그 외 청구')}` : `${esc(r.store)} · ${esc(k)} ${mNum(r.month)}월분`,`${mmdd(r.date)} 청구`)+payInfoSec(r,o,{warn:accChanged(r)})+
+    (k==='그외' && o.detail ? `<div class="sec"><h3>상세 내용</h3><div class="det-tx">${esc(o.detail)}</div></div>` : '')+
     `<div class="sec"><h3>청구 내용</h3>
-      <div class="kv"><span>금액</span><b class="n">${won(o.amount)}</b></div>
+      ${k==='그외' ? (o.lines||[]).filter(l=>l.name).map(l=>`<div class="kv"><span>${esc(l.name)}</span><b class="n">${won(l.amount)}</b></div>`).join('') : ''}
+      <div class="kv"><span>${k==='그외'&&(o.lines||[]).filter(l=>l.name).length>1?'합계':'금액'}</span><b class="n">${won(o.amount)}</b></div>
+      ${k==='그외'&&o.dueDate?`<div class="kv"><span>입금 기한</span><b class="n">${esc(String(o.dueDate).replace(/-/g,'.'))}</b></div>`:''}
       ${k==='관리비'?`<div class="kv"><span>납기일</span><b class="n">${esc(String(o.dueDate||'-').replace(/-/g,'.'))}</b></div>`:''}
       ${k==='택배비'?`<div class="kv"><span>건수</span><b class="n">${esc(o.count||0)}건</b></div><div class="kv"><span>택배사</span><b>${esc(o.carrier||'')}</b></div>`:''}
       <div class="kv"><span>청구일</span><b class="n">${esc(String(o.date||'').replace(/-/g,'.'))}</b></div></div>
-    <div class="sec"><h3>${k==='관리비'?'고지서':'정산현황'} 사진</h3><div class="shots" id="shots">${(o.photos||[]).length ? (o.photos||[]).map(()=>'<div class="sk ld"></div>').join('') : '<div style="color:var(--ink-3);font-size:var(--f-s)">첨부된 사진이 없습니다</div>'}</div></div>
+    <div class="sec"><h3>${k==='관리비'?'고지서':k==='그외'?'첨부':'정산현황'} 사진</h3><div class="shots" id="shots">${(o.photos||[]).length ? (o.photos||[]).map(()=>'<div class="sk ld"></div>').join('') : '<div style="color:var(--ink-3);font-size:var(--f-s)">첨부된 사진이 없습니다</div>'}</div></div>
     <div class="acts">${r.paid?'<button class="btn white danger" id="dp">입금 대기로 되돌리기</button>':`<button class="btn primary" id="dp">${IC.check}입금 완료</button>`}</div>`;
   $('sx').onclick=closeDetail; $('dp').onclick=()=>markPaid(r, !r.paid);
   stagger(qsa('.sec,.acts',$('sheetIn')),{y:10,dur:300});
@@ -1624,7 +1632,7 @@ const BI_SCENES=[
     biAt(1500,()=>biTo('.pc .warn')); biAt(2600,()=>biTo('.pc .acc .t')); },
   /* ⑩ 월별 정산 */
   ()=>{ const vals={cur:{t:6466660,p:2731150,w:3735510,k:[1642310,2911850,1912500],c:24,wn:13},prev:{t:7012440,p:6408110,w:604330,k:[1830120,3022320,2160000],c:26,wn:2}};
-    const box=(v,lab)=>`<div class="card month" style="margin-top:12px"><div class="m-head"><h2>월별 정산</h2><div class="m-step"><span class="btn" id="bMp">${IC.back}</span><b id="bML">${lab}</b><span class="btn" id="bMn">${IC.go}</span></div></div><div class="m-body"><div class="m-total n"><span id="bMT">0</span><small>원</small></div><span class="hint" id="bMH"></span><div class="m-bar"><i id="bMB" style="--p:0"></i></div><div class="m-pw"><div><span class="dot ok">입금 완료</span><b class="n" id="bMP">0원</b></div><div class="w"><span class="dot wait">입금 대기</span><b class="n" id="bMW">0원</b></div></div><div class="m-kinds">${['비품','관리비','택배비'].map((k,j)=>`<div class="mk k-${k}"><span class="dot k-${k}">${k}</span><span class="tr"><i style="--p:0"></i></span><b class="n" data-k="${j}">0원</b></div>`).join('')}</div></div></div>`;
+    const box=(v,lab)=>`<div class="card month" style="margin-top:12px"><div class="m-head"><h2>월별 정산</h2><div class="m-step"><span class="btn" id="bMp">${IC.back}</span><b id="bML">${lab}</b><span class="btn" id="bMn">${IC.go}</span></div></div><div class="m-body"><div class="m-total n"><span id="bMT">0</span><small>원</small></div><span class="hint" id="bMH"></span><div class="m-bar"><i id="bMB" style="--p:0"></i></div><div class="m-pw"><div><span class="dot ok">입금 완료</span><b class="n" id="bMP">0원</b></div><div class="w"><span class="dot wait">입금 대기</span><b class="n" id="bMW">0원</b></div></div><div class="m-kinds">${['비품','관리비','택배비'].map((k,j)=>`<div class="mk k-${k}"><span class="dot k-${k}">${kn(k)}</span><span class="tr"><i style="--p:0"></i></span><b class="n" data-k="${j}">0원</b></div>`).join('')}</div></div></div>`;
     const lab=m=>`${m.slice(0,4)}년 ${mNum(m)}월`, pm=(()=>{ const [y,m]=BI_M.split('-').map(Number); return m===1?`${y-1}-12`:`${y}-${pad2(m-1)}`; })();
     biSet(`<div class="bi-pad" style="transform:translateY(-6px)">${biTop()}${biWsum()}${box(vals.cur,lab(BI_M))}</div>`);
     const show=v=>{ countUp(biQ('#bMT'),v.t); countUp(biQ('#bMP'),v.p,'원'); countUp(biQ('#bMW'),v.w,'원'); qsa('.mk b',$('biScene')).forEach((b,j)=>countUp(b,v.k[j],'원')); biQ('#bMH').textContent=`청구 ${v.c}건 · 입금 대기 ${v.wn}건`; const mx=Math.max(...v.k); requestAnimationFrame(()=>{ biQ('#bMB').style.setProperty('--p',v.p/v.t); qsa('.mk .tr i',$('biScene')).forEach((x,j)=>x.style.setProperty('--p',v.k[j]/mx)); }); };
