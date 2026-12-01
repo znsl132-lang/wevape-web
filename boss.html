@@ -637,7 +637,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-vt) 
         <button class="tab" role="tab" data-tab="비품">비품</button>
         <button class="tab" role="tab" data-tab="택배비">택배비</button>
         <button class="tab" role="tab" data-tab="관리비">관리비</button>
-        <button class="tab" role="tab" data-tab="그외">그 외</button>
+        <button class="tab" role="tab" data-tab="그외">기타비용</button>
       </nav>
     </div>
     <div id="panel" data-flip="panel"></div>
@@ -649,7 +649,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-vt) 
     <div class="wb-list" id="allList" style="margin-top:var(--s-4)"></div>
   </main>
 
-  <footer>We Vape — W 결재함 (비품 · 관리비 · 택배비 · 그 외)<br>Copyright © 2026 Dae Woon Jang. All Rights Reserved.<br>내부 운영 자료 · 외부 공유를 금합니다</footer>
+  <footer>We Vape — W 결재함 (비품 · 관리비 · 택배비 · 기타비용)<br>Copyright © 2026 Dae Woon Jang. All Rights Reserved.<br>내부 운영 자료 · 외부 공유를 금합니다</footer>
 </div>
 
 <div class="sheet" id="sheet"><div class="scrim" id="sheetScrim"></div><div class="in" id="sheetIn"></div></div>
@@ -796,9 +796,9 @@ function storeStat(st){ const m=curMonth(), all=B.rows.filter(r=>r.store===st), 
 
 /* ───────── 부품 (실제 화면과 사용법 안내가 같이 씀) ───────── */
 function dueChip(r){ if(r.paid||!r.dueDate) return ''; const n=dday(r.dueDate); return `<span class="chip due ${n<=3?'soon':''}">${kindOf(r)==='그외'?'기한':'납기'} ${esc(String(r.dueDate).slice(5).replace('-','/'))}${n!=null?(n<0?' · 지남':n===0?' · 오늘':' · D-'+n):''}</span>`; }
-function kn(k){ return k==='그외' ? '그 외' : k; }
-function metaOf(r){ const k=kindOf(r); if(k==='그외') return esc(String(r.title||'그 외 청구'))+(r.photoCount?' · 사진 '+r.photoCount+'장':''); return k==='비품' ? '품목 '+r.count+'개' : k==='택배비' ? (r.billCount||0)+'건'+(r.carrier?' · '+esc(r.carrier):'')+(r.photoCount?' · 사진 '+r.photoCount+'장':'') : (r.photoCount?'고지서 사진 '+r.photoCount+'장':''); }
-function titleOf(r){ const k=kindOf(r); if(k==='그외') return String(r.title||'').trim() || `${mNum(r.month)}월분 그 외 청구`; return k==='비품' ? `비품 주문 · 품목 ${r.count}개` : k==='관리비' ? `${mNum(r.month)}월분 관리비` : `${mNum(r.month)}월분 택배비${r.billCount?' '+r.billCount+'건':''}`; }
+function kn(k){ return k==='그외' ? '기타비용' : k; }
+function metaOf(r){ const k=kindOf(r); if(k==='그외') return esc(String(r.title||'기타비용 청구건'))+(r.photoCount?' · 사진 '+r.photoCount+'장':''); return k==='비품' ? '품목 '+r.count+'개' : k==='택배비' ? (r.billCount||0)+'건'+(r.carrier?' · '+esc(r.carrier):'')+(r.photoCount?' · 사진 '+r.photoCount+'장':'') : (r.photoCount?'고지서 사진 '+r.photoCount+'장':''); }
+function titleOf(r){ const k=kindOf(r); if(k==='그외') return String(r.title||'').trim() || `${mNum(r.month)}월분 기타비용 청구건`; return k==='비품' ? `비품 주문 · 품목 ${r.count}개` : k==='관리비' ? `${mNum(r.month)}월분 관리비` : `${mNum(r.month)}월분 택배비${r.billCount?' '+r.billCount+'건':''}`; }
 function rowMeta(r){ const k=kindOf(r); return `${mmdd(r.date)} ${k==='비품'?'주문':'청구'}${k==='관리비'&&r.dueDate?' · 납기 '+mmdd(r.dueDate):''}${k==='그외'&&r.dueDate?' · 입금 기한 '+mmdd(r.dueDate):''}${k==='택배비'&&r.carrier?' · '+esc(r.carrier):''}${r.photoCount?' · 사진 '+r.photoCount+'장':''}`; }
 function paidStamp(r){ return String(r.paidAt||'').slice(5,16).replace('-','/'); }
 function statusChips(r){ return r.paid?`<span class="chip ok">${IC.check}입금 완료 ${esc(paidStamp(r))}</span>${r.ack?`<span class="chip ok">${IC.check}지점 확인</span>`:'<span class="chip mute">지점 확인 전</span>'}`:`<span class="chip wait">입금 대기</span>${dueChip(r)}`; }
@@ -964,7 +964,7 @@ window.addEventListener('popstate',()=>{ if($('xp').classList.contains('show')){
 const TABS=['이력','비품','택배비','관리비','그외'];
 function renderStore({enter=false,silent=false}={}){
   const st=B.store, s=storeStat(st);
-  $('storeHero').innerHTML=heroHTML({title:st,sub:'비품 · 관리비 · 택배비 · 그 외 청구',stats:[['이번 달 청구',won(s.amt),'','hsAmt',`${s.cnt}건`],['입금 대기',s.wait+'건',s.wait?'w':'','hsWait',won(s.waitAmt),'hsWaitAmt']]});
+  $('storeHero').innerHTML=heroHTML({title:st,sub:'비품 · 관리비 · 택배비 · 기타비용 청구',stats:[['이번 달 청구',won(s.amt),'','hsAmt',`${s.cnt}건`],['입금 대기',s.wait+'건',s.wait?'w':'','hsWait',won(s.waitAmt),'hsWaitAmt']]});
   $('backHome').onclick=()=>goHome();
   renderWaitBox({enter,silent}); setTabUI(); renderPanel({enter});
 }
@@ -1082,7 +1082,7 @@ async function openDetail(id){
 }
 function renderBillDetail(r,o){
   const k=kindOf(r);
-  $('sheetIn').innerHTML=sheetBar(k==='그외' ? `${esc(r.store)} · ${esc(o.title||'그 외 청구')}` : `${esc(r.store)} · ${esc(k)} ${mNum(r.month)}월분`,`${mmdd(r.date)} 청구`)+payInfoSec(r,o,{warn:accChanged(r)})+
+  $('sheetIn').innerHTML=sheetBar(k==='그외' ? `${esc(r.store)} · ${esc(o.title||'기타비용 청구건')}` : `${esc(r.store)} · ${esc(k)} ${mNum(r.month)}월분`,`${mmdd(r.date)} 청구`)+payInfoSec(r,o,{warn:accChanged(r)})+
     (k==='그외' && o.detail ? `<div class="sec"><h3>상세 내용</h3><div class="det-tx">${esc(o.detail)}</div></div>` : '')+
     `<div class="sec"><h3>청구 내용</h3>
       ${k==='그외' ? (o.lines||[]).filter(l=>l.name).map(l=>`<div class="kv"><span>${esc(l.name)}</span><b class="n">${won(l.amount)}</b></div>`).join('') : ''}
