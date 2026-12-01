@@ -979,7 +979,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
     <section class="card sum" id="sumCard">
       <div class="sum-left">
         <h2>전 지점 월 합계</h2>
-        <span class="hint">비품 · 관리비 · 택배비 · 그 외 — 완료 처리한 건만 들어갑니다</span>
+        <span class="hint">비품 · 관리비 · 택배비 · 기타비용 — 완료 처리한 건만 들어갑니다</span>
         <div class="sum-total n"><span id="sumTotal">0</span><small>원</small></div>
         <div class="sum-when" id="sumWhen"></div>
         <div class="sum-kinds" id="sumKinds"></div>
@@ -999,7 +999,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
       <button class="btn back" id="backHome" title="지점 변경" aria-label="지점 변경"></button>
       <div class="hero-main">
         <h1 class="hero-title" id="storeTitle"></h1>
-        <p class="hero-sub">비품 주문 · 관리비 · 택배비 · 그 외 청구</p>
+        <p class="hero-sub">비품 주문 · 관리비 · 택배비 · 기타비용 청구</p>
         <p class="hero-mini n" id="heroMini"></p>
         <div class="evb" id="evBiz" hidden>지출증빙 <b class="n" id="evBizNo"></b><button type="button" id="evBizCopy" aria-label="사업자번호 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>복사</button></div>
       </div>
@@ -1017,7 +1017,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
         <button class="tab" role="tab" data-tab="비품">비품</button>
         <button class="tab" role="tab" data-tab="택배비">택배비</button>
         <button class="tab" role="tab" data-tab="관리비">관리비</button>
-        <button class="tab" role="tab" data-tab="그외">그 외</button>
+        <button class="tab" role="tab" data-tab="그외">기타비용</button>
       </nav>
       <span class="tabs-note" id="tabsNote"></span>
     </div>
@@ -1027,7 +1027,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
       <div id="pane-이력">
         <section class="card">
           <div class="h-tools"><h2>지난 청구이력</h2><span class="hint" id="hHint"></span>
-            <div class="seg" id="hSeg" style="--n:5;--i:0"><span class="seg-ind"></span><button data-f="전체" class="on">전체</button><button data-f="비품">비품</button><button data-f="관리비">관리비</button><button data-f="택배비">택배비</button><button data-f="그외">그 외</button></div>
+            <div class="seg" id="hSeg" style="--n:5;--i:0"><span class="seg-ind"></span><button data-f="전체" class="on">전체</button><button data-f="비품">비품</button><button data-f="관리비">관리비</button><button data-f="택배비">택배비</button><button data-f="그외">기타비용</button></div>
             <button class="btn sm quiet" id="hReload"></button></div>
           <div id="listWrap"></div>
         </section>
@@ -1170,7 +1170,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.01-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.01-2'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -1810,7 +1810,7 @@ async function playDone({card,id,kind,month,total,label,after,toastText}){
 /* ---------- 탭 ---------- */
 const TABS=['이력','비품','택배비','관리비','그외'];
 const BILL_KINDS=['관리비','택배비','그외'];
-function kn(k){ return k==='그외' ? '그 외' : k; } // 화면에 보이는 이름
+function kn(k){ return k==='그외' ? '기타비용' : k; } // 화면에 보이는 이름
 const TAB_NOTE={이력:'월별로 모아 보여줍니다 · 엑셀은 언제든 다시 받을 수 있습니다',비품:'장바구니를 붙여넣으면 보고용 엑셀과 입금요청 멘트가 나옵니다',관리비:'한 번 청구하면 받는 계좌가 다음 달부터 자동으로 채워집니다',택배비:'한 번 청구하면 받는 계좌가 다음 달부터 자동으로 채워집니다',그외:'정해진 양식이 없는 청구 — 제목과 내용을 자유롭게 적습니다'};
 function setTabUI(){ const i=TABS.indexOf(S.tab); $('tabs').style.setProperty('--i',i); qsa('.tab').forEach(t=>{ const on=t.dataset.tab===S.tab; t.classList.toggle('on',on); t.setAttribute('aria-selected',on); });
   const hb=qs('.tab[data-tab="이력"]'); qs('.badge',hb)?.remove(); if(S.badge&&S.tab!=='이력'){ hb.insertAdjacentHTML('beforeend',`<span class="badge n">+${S.badge}</span>`); } }
@@ -2042,7 +2042,7 @@ function renderSummary(animate){
   $('sumWhen').textContent = HOME.month==='all' ? `최근 12개월 (${months[0].slice(2).replace('-','.')}~${months[months.length-1].slice(2).replace('-','.')})` : `${HOME.month.slice(0,4)}년 ${Number(HOME.month.slice(5))}월`;
   $('sumKinds').innerHTML=kinds.map((k,j)=>`<div><span class="dot k-${k}">${kn(k)}</span><b class="n">${won(tot[j])}</b></div>`).join('');
   const c=v=>v?`<td class="n">${fmt(v)}</td>`:'<td class="z">–</td>';
-  $('sumWrap').innerHTML=`<table class="tbl"><thead><tr><th>지점</th><th>비품</th><th>관리비</th><th>택배비</th><th>그 외</th><th>합계</th>${hasWait?'<th>입금 상태</th>':''}</tr></thead><tbody>${data.map(r=>`<tr><td>${esc(r.st)}</td>${r.k.map(c).join('')}<td class="n t">${fmt(r.t)}</td>${hasWait?`<td>${!r.c&&!r.w?'<span class="chip mute">청구 없음</span>':r.w?`<span class="chip wait">대기 ${r.w}건</span>`:`<span class="chip ok">${IC.check}완료</span>`}</td>`:''}</tr>`).join('')}</tbody><tfoot><tr><td>합계</td>${tot.map(v=>`<td class="n">${fmt(v)}</td>`).join('')}<td class="n">${fmt(all)}</td>${hasWait?'<td></td>':''}</tr></tfoot></table>`;
+  $('sumWrap').innerHTML=`<table class="tbl"><thead><tr><th>지점</th><th>비품</th><th>관리비</th><th>택배비</th><th>기타비용</th><th>합계</th>${hasWait?'<th>입금 상태</th>':''}</tr></thead><tbody>${data.map(r=>`<tr><td>${esc(r.st)}</td>${r.k.map(c).join('')}<td class="n t">${fmt(r.t)}</td>${hasWait?`<td>${!r.c&&!r.w?'<span class="chip mute">청구 없음</span>':r.w?`<span class="chip wait">대기 ${r.w}건</span>`:`<span class="chip ok">${IC.check}완료</span>`}</td>`:''}</tr>`).join('')}</tbody><tfoot><tr><td>합계</td>${tot.map(v=>`<td class="n">${fmt(v)}</td>`).join('')}<td class="n">${fmt(all)}</td>${hasWait?'<td></td>':''}</tr></tfoot></table>`;
   if(animate) stagger(qsa('#sumWrap tbody tr'),{y:8,dur:300});
 }
 $('sumSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b||b.classList.contains('on')) return; HOME.month=b.dataset.m; renderSummary(true); };
@@ -2082,7 +2082,7 @@ function md(d){ d=String(d||''); return d.length>=10 ? `${Number(d.slice(5,7))}�
 function carrierName(c){ c=String(c||''); return !c ? '' : /택배$/.test(c) ? c : c+'택배'; }
 function rowTitle(r){ const m=Number(String(r.month).slice(5)), k=r.kind||'비품';
   if(k==='관리비') return `${m}월분 관리비`;
-  if(k==='그외') return String(r.title||'').trim() || `${m}월분 그 외 청구`;
+  if(k==='그외') return String(r.title||'').trim() || `${m}월분 기타비용 청구건`;
   if(k==='택배비') return `${m}월분 택배비 · ${carrierName(r.carrier)} ${Number(r.billCount)||0}건`.replace(' ·  ',' · ');
   return `${m}월 비품 주문 · 품목 ${r.count}개`; }
 function rowMeta(r){ const k=r.kind||'비품', d=md(r.date);
@@ -2112,7 +2112,7 @@ function rowHTML(r,showKind=true){
 }
 function skeletonRows(n){ return Array.from({length:n},()=>'<div class="sk-row"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>').join(''); }
 function renderList(animate){
-  const w=$('listWrap'); $('hHint').textContent=`${$('store').value}의 비품 · 관리비 · 택배비 · 그 외`;
+  const w=$('listWrap'); $('hHint').textContent=`${$('store').value}의 비품 · 관리비 · 택배비 · 기타비용`;
   if(!S.rows){ w.innerHTML = S.rowsErr ? `<div class="empty bad">${esc(S.rowsErr)}</div>` : skeletonRows(6); return; }
   const list=S.rows.filter(r=>S.filter==='전체'||(r.kind||'비품')===S.filter);
   if(!list.length){ w.innerHTML=`<div class="empty">${S.filter==='전체'?'아직 이 지점의 주문 내역이 없습니다.':`아직 ${S.filter} 내역이 없습니다.`}</div>`; return; }
@@ -2127,7 +2127,7 @@ function renderList(animate){
 }
 function renderFold(kind){
   const host = kind==='비품' ? $('fold-비품') : $('fold-청구');
-  const a=(S.rows||[]).filter(r=>(r.kind||'비품')===kind), open=!!S.openFold[kind], name=kind==='비품'?'지난 비품 주문':`지난 ${kn(kind)} 청구`, wn=a.filter(r=>!r.paid).length;
+  const a=(S.rows||[]).filter(r=>(r.kind||'비품')===kind), open=!!S.openFold[kind], name=kind==='비품'?'지난 비품 주문':`지난 ${kn(kind)} 청구${kind==='그외'?'건':''}`, wn=a.filter(r=>!r.paid).length;
   const body = !S.rows ? (S.rowsErr?`<div class="empty bad">${esc(S.rowsErr)}</div>`:skeletonRows(2)) : a.length ? a.map(r=>rowHTML(r,false)).join('') : '<div class="empty">아직 내역이 없습니다.</div>';
   host.innerHTML=`<section class="card fold ${open?'open':''}" data-kind="${kind}" data-flip="fold"><button class="fold-head" aria-expanded="${open}"><h2>${name}</h2>${S.rows?`<span class="chip navy cnt n">${a.length}건</span>${wn?`<span class="chip wait">입금 대기 ${wn}건</span>`:''}<span class="tot n">${won(a.reduce((s,r)=>s+(Number(r.itemTotal)||0),0))}</span>`:'<span class="tot"></span>'}<span class="chev">${IC.chev}</span></button>
     <div class="fold-body" ${open?'':'hidden'}>${body}</div></section>`;
@@ -2259,7 +2259,7 @@ function renderPhotos(animFrom){
 async function openBill(reset){
   const st=$('store').value, k=BL.kind;
   const etc=k==='그외';
-  $('bTitle').textContent = kn(k)+' 청구'; $('bHint').textContent = etc ? '마케팅비 · 수리비처럼 비품·관리비·택배비가 아닌 청구' : k==='관리비' ? '고지서를 보고 금액·납기일만 넣으세요' : '택배사 월정산표를 보고 금액·건수만 넣으세요';
+  $('bTitle').textContent = kn(k)+(etc?' 청구건':' 청구'); $('bHint').textContent = etc ? '마케팅비 · 수리비처럼 비품·관리비·택배비가 아닌 청구' : k==='관리비' ? '고지서를 보고 금액·납기일만 넣으세요' : '택배사 월정산표를 보고 금액·건수만 넣으세요';
   $('bEtc').hidden=!etc; $('bAmtF').hidden=etc; $('bDueT').textContent = etc ? '입금 기한 (선택)' : '납기일'; $('bAccSub').textContent = etc ? '수리 업체 · 광고 대행사 등 돈을 받을 곳' : '한 번 청구하면 다음 달부터 자동으로 채워집니다';
   $('bEtcTitle').value=''; $('bEtcDetail').value=''; BL.lines=[{name:'',amount:0}]; BL.baseTitle='';
   $('bDueL').hidden = !(k==='관리비'||etc); $('bCntL').hidden = k!=='택배비'; $('bCarL').hidden = k!=='택배비';
@@ -2277,7 +2277,7 @@ async function openBill(reset){
   if(BL.done && BL.orderId && !obAll()['bill:'+BL.orderId]){ const oid=BL.orderId; api({action:'get',id:oid}).then(r=>{ if(r && r.ok && !r.order && BL.orderId===oid && $('store').value===st && BL.kind===k){ BL.done=false; BL.lost=true; BL.orderId=null; saveBillDraft(); renderBill(); toast('이 청구는 서버에 저장되지 않았습니다 — 「청구 완료 처리」를 다시 눌러 주세요','bad'); } }).catch(()=>{}); }
   BL.photos.forEach(async p=>{ if(p.id && !p.data){ try{ const r=await api({action:'photo',id:p.id}); if(r.ok && BL.photos.includes(p)){ p.data=r.data; renderPhotos(); } }catch(e){} } }); if(S.tab===k) renderFold(k);
   try{ // 지점별 받는 계좌 — 비어 있는 칸만 채움
-    if(etc) return; // 그 외 청구는 받는 곳이 매번 달라 자동으로 채우지 않음
+    if(etc) return; // 기타비용 청구건은 받는 곳이 매번 달라 자동으로 채우지 않음
     const res=await api({action:'config',store:st}); if(!res.ok || $('store').value!==st || BL.kind!==k) return;
     BL.conf=res.config||{}; const c=BL.conf[k]; if(c){ const filled=[]; if(!$('bBank').value){ $('bBank').value=c.bank||''; filled.push('bBank'); } if(!$('bAcc').value){ $('bAcc').value=c.acc||''; filled.push('bAcc'); } if(!$('bHolder').value){ $('bHolder').value=c.holder||''; filled.push('bHolder'); } if(c.short && $('bShort').value===shortName(st)) $('bShort').value=c.short; if(c.carrier && k==='택배비') $('bCar').value=c.carrier; renderBill();
       filled.forEach((id,i)=>{ if($(id).value) anim($(id),[{backgroundColor:'#E6F5EE'},{backgroundColor:'#E6F5EE',offset:.6},{backgroundColor:'#F4F6F9'}],{duration:1400,delay:i*D.gap,fill:'none'}); }); }
@@ -2304,7 +2304,7 @@ function billData(){
   if(k==='그외'){
     const dueTxt = due ? `${Number(due.slice(5,7))}월 ${Number(due.slice(8,10))}일` : '';
     const named=lines.filter(l=>l.name);
-    let t=`[${sh}] ${title||'그 외 청구'}`;
+    let t=`[${sh}] ${title||'기타비용 청구건'}`;
     if(detail) t+=`\n\n상세 : ${detail}`;
     if(named.length>1 || (named.length===1 && lines.length===1)) t+='\n\n'+lines.map(l=>`${l.name||'금액'} : ${won(l.amount)}`).join('\n')+(lines.length>1?`\n합계 : ${won(amt)}`:'');
     else t+=`\n\n금액 : ${won(amt)}`;
@@ -2343,7 +2343,7 @@ async function completeBill(){
   { const c=bankCheck(b.bank,b.acc); if(c.st==='warn' && !(await ask({title:'은행을 한 번 더 확인해 주세요', text:c.t, note:'은행이 틀리면 대표님 송금이 실패합니다.', yes:'맞습니다, 계속', no:'고치기'}))) return; }
   if(!(await ask({title: b.k==='그외' ? `「${b.title}」 청구 완료 처리할까요?` : `${Number(b.month.slice(5))}월분 ${b.k} 청구 완료 처리할까요?`,big:`${fmt(b.amt)}<small>원</small>`,text:`${st} · ${b.line}`,note:'청구 완료 처리하면 사장님 앱 「입금 대기」에 올라갑니다.',yes:'청구 완료 처리'}))) return;
   BL.saving=true; renderBill();
-  const id=(BL.orderId && b.month===BL.baseMonth && (b.k!=='그외' || !BL.baseTitle || b.title===BL.baseTitle)) ? BL.orderId : newId(); // 그 외: 제목이 바뀌면 새 청구
+  const id=(BL.orderId && b.month===BL.baseMonth && (b.k!=='그외' || !BL.baseTitle || b.title===BL.baseTitle)) ? BL.orderId : newId(); // 기타비용: 제목이 바뀌면 새 청구
   const order={ id, kind:b.k, store:st, month:b.month, date:new Date().toISOString().slice(0,10), amount:b.amt,
     dueDate:b.due, count:b.cnt, carrier:b.k==='택배비'?b.car:'', short:b.sh, photos:[], items:[], ...(b.k==='그외'?{title:b.title, detail:b.detail, lines:b.lines}:{}),
     pays:[{label: b.k==='그외' ? b.title : `${b.k} ${Number(b.month.slice(5))}월분`, bank:b.bank, acc:b.acc, holder:b.holder, amount:b.amt, line:b.line}], msg:b.msgs.join('\n\n') };
