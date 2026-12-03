@@ -1198,7 +1198,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.03-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.03-2'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -1336,7 +1336,8 @@ function clipboardToText(e){
     if(/\/vp\/products\/|\/products\/\d+|\/sdp\/link\?/.test(href) && t){
       let u; try{ u=new URL(href, 'https://www.coupang.com'); }catch(x){ return; }
       if(/\/sdp\/link/.test(u.pathname) && u.searchParams.get('vendorItemId')) u = new URL('https://mc.coupang.com/ssr/sdp/link?vendorItemId='+u.searchParams.get('vendorItemId'));
-      a.replaceWith(doc.createTextNode(`\n[${t}](${u.href})\n`));
+      // 상품명에 [ ] 가 들어 있으면(예: [5년 무상 A/S] 의자) 링크 표시가 깨져 그 품목이 통째로 빠지고 금액이 앞 품목에 붙던 문제 → 잠시 다른 괄호로 바꿨다가 파서에서 되돌림 (2026-12-03)
+      a.replaceWith(doc.createTextNode(`\n[${t.replace(/\[/g,'\u27E6').replace(/\]/g,'\u27E7')}](${u.href})\n`));
     }
   });
   // 블록 요소 뒤에는 줄바꿈, 인라인 요소 뒤에는 공백 (가격 숫자와 '원'이 떨어지지 않게)
@@ -1361,7 +1362,7 @@ function parseCart(text){
     const m = ln.match(PRODUCT_LINK);
     if(m && !stop){
       if(NOISE_SOURCE.test(m[2])) continue;
-      const full = m[1];
+      const full = m[1].replace(/\u27E6/g,'[').replace(/\u27E7/g,']');
       let name = full, opt = '';
       const oi = full.indexOf('옵션:');
       if(oi>=0){ name = full.slice(0,oi).trim(); opt = full.slice(oi+3).trim(); }
