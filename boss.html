@@ -775,8 +775,14 @@ function ask({title,big='',text='',note='',yes='확인',danger=false}){
 
 /* ───────── 서버 · 공통 ───────── */
 async function api(params, body){
-  if(body){ const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}); return r.json(); }
-  const u=new URL(API_URL); Object.entries(params).forEach(([k,v])=>v!=null&&v!==''&&u.searchParams.set(k,v)); const r=await fetch(u); return r.json();
+  if(!API_URL) throw new Error('API 미설정');
+  const tfetch=async(url,opt,ms)=>{ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),ms); try{ const r=await fetch(url,{...opt,signal:ac.signal}); return await r.json(); } finally{ clearTimeout(to); } };
+  if(body) return tfetch(API_URL,{method:'POST',body:JSON.stringify(body)},45000);
+  // 읽기: 15초(사진·파일 40초) 안에 답이 없으면 끊고 두 번 더 시도 — 서버가 잠깐 멈춰도 화면이 2분씩 매달리지 않게 (2026-12-03)
+  const u=new URL(API_URL); Object.entries(params).forEach(([k,v])=>v!=null&&v!==''&&u.searchParams.set(k,v));
+  const ms=(params.action==='photo'||params.action==='file')?40000:15000; let err;
+  for(let n=0;n<3;n++){ try{ return await tfetch(u,{},ms); }catch(e){ err=e; if(n<2) await new Promise(r=>setTimeout(r,700*(n+1))); } }
+  throw new Error(err&&err.name==='AbortError' ? '서버 응답이 늦습니다. 잠시 후 다시 시도해 주세요' : '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요');
 }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); }catch(e){ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); ta.remove(); } }
 /* 은행 겹쳐 확인 (2026-11-24): 계좌번호 형식으로 은행 짐작 → 적힌 은행과 비교. 은행이 빠졌으면 붙여서 보여주고 복사 */
@@ -882,9 +888,10 @@ async function load(silent){
   if(!silent){ $('rf').classList.add('busy'); }
   try{
     const gen=B.gen;
-    const res=await api({action:'list'}); if(!res.ok) throw new Error(res.error);
+    const res=await api({action:'list', if:B.loaded?B.ver:''}); if(!res.ok) throw new Error(res.error);
     if(B.loaded && (PEND.size || gen!==B.gen)) return;   // 처리 중 요청이 끝난 뒤 다시 받음
-    const first=!B.loaded; B.rows=res.rows; B.loaded=true;
+    if(res.same && B.loaded) return;   // 서버에 바뀐 게 없으면 목록을 다시 받지 않음 (2026-12-03 · 1분마다 확인은 아주 작은 답만)
+    const first=!B.loaded; B.rows=res.rows; B.ver=res.ver||''; B.loaded=true;
     Object.keys(B.cache).forEach(id=>{ const row=rowOf(id); if(row && String(row.savedAt)!==String(B.cacheAt[id])){ delete B.cache[id]; } });
     if(first){ renderHome({first:true}); if(B.view!=='home') renderView(); } else renderView();
     prefetch();
