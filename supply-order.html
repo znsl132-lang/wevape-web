@@ -1198,7 +1198,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.01-3'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.03-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -1748,9 +1748,13 @@ $('evCk').addEventListener('change',()=>{ S.evCk=$('evCk').checked; saveDraft();
 function monthKey(){ const d=$('date').value||''; return d.slice(0,4)+'-'+mm(); }
 async function api(params, body){
   if(!API_URL) throw new Error('API 미설정');
-  if(body){ const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(body)}); return r.json(); }
+  const tfetch=async(url,opt,ms)=>{ const ac=new AbortController(), to=setTimeout(()=>ac.abort(),ms); try{ const r=await fetch(url,{...opt,signal:ac.signal}); return await r.json(); } finally{ clearTimeout(to); } };
+  if(body) return tfetch(API_URL,{method:'POST',body:JSON.stringify(body)},45000);
+  // 읽기: 15초(사진·파일 40초) 안에 답이 없으면 끊고 두 번 더 시도 — 서버가 잠깐 멈춰도 화면이 2분씩 매달리지 않게 (2026-12-03)
   const u=new URL(API_URL); Object.entries(params).forEach(([k,v])=>v!=null&&v!==''&&u.searchParams.set(k,v));
-  const r=await fetch(u); return r.json();
+  const ms=(params.action==='photo'||params.action==='file')?40000:15000; let err;
+  for(let n=0;n<3;n++){ try{ return await tfetch(u,{},ms); }catch(e){ err=e; if(n<2) await new Promise(r=>setTimeout(r,700*(n+1))); } }
+  throw new Error(err&&err.name==='AbortError' ? '서버 응답이 늦습니다. 잠시 후 다시 시도해 주세요' : '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요');
 }
 function makeOrder(){ return { id:S.orderId, store:$('store').value, month:monthKey(), date:$('date').value, evName:$('evName').value, evNo:$('evNo').value,
   items:activeItems(), pays:S.pays, cartExpected:S.cartExpected, msg:buildMsg() }; }
@@ -2045,12 +2049,17 @@ async function loadSummary(){
   if(!HOME.sum) $('sumWrap').innerHTML=Array.from({length:5},()=>'<div class="sk" style="height:34px;margin-bottom:8px"></div>').join('');
   try{
     const now=new Date(); const from=new Date(now.getFullYear(),now.getMonth()-11,1); const fk=from.getFullYear()+'-'+String(from.getMonth()+1).padStart(2,'0');
-    const [sum, all]=await Promise.all([api({action:'summary',from:fk}), api({action:'list'}).catch(()=>null)]);
+    // 한 번에: 월 합계 + 지점별 입금 상태(지점·월·입금 여부만) — 전 기간 목록 전체를 받지 않음 (2026-12-03)
+    let sum=await api({action:'home',from:fk}), lite=null;
+    if(sum && !sum.ok && /unknown action/.test(sum.error||'')){ const [a,b]=await Promise.all([api({action:'summary',from:fk}), api({action:'list'}).catch(()=>null)]); sum=a; lite=(b&&b.ok)?b.rows:null; }
+    else if(sum && sum.ok) lite=(sum.lite||[]).map(x=>({store:x.s, month:x.m, paid:!!x.p}));
     if(!sum.ok) throw new Error(sum.error);
     if($('view-home').hidden) return;
-    const first=!HOME.sum; HOME.sum=sum.rows; HOME.all=(all&&all.ok)?all.rows:null; HOME.err='';
+    clearTimeout(HOME.retryT);
+    const first=!HOME.sum; HOME.sum=sum.rows; HOME.all=lite; HOME.err='';
     renderGrid(first); renderSummary(first);
-  }catch(e){ if($('view-home').hidden) return; HOME.err=e.message; if(!HOME.sum) renderGrid(false); $('sumWrap').innerHTML=`<div class="empty bad">불러오기 실패: ${esc(e.message)}</div>`; }
+  }catch(e){ if($('view-home').hidden) return; HOME.err=e.message; if(!HOME.sum){ renderGrid(false); $('sumWrap').innerHTML=`<div class="empty bad">불러오기 실패: ${esc(e.message)}<br><button type="button" class="btn sm soft" style="margin-top:10px" onclick="loadSummary()">다시 불러오기</button><br><small>20초 뒤 자동으로 다시 시도합니다</small></div>`; }
+    clearTimeout(HOME.retryT); HOME.retryT=setTimeout(()=>{ if(!$('view-home').hidden) loadSummary(); },20000); }
 }
 function renderSummary(animate){
   const rows=HOME.sum||[];
