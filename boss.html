@@ -1093,6 +1093,7 @@ function payInfoSec(r,o,{warn}){ const lines=payLines(r);
   return `<div class="sec"><h3>입금 정보</h3>${lines.length? lines.map(l=>`<div class="acc"><div class="t n">${payHtml(l)}</div><button class="btn soft cp" data-cp="${esc(cpLine(l))}">${IC.copy}계좌 복사</button></div>`).join('') : '<div class="acc none">입금 정보 없음</div>'}
     ${(o.pays||[]).map(p=>p.holder?`<div class="holder">예금주 ${esc(p.holder)}${p.label&&kindOf(r)==='비품'?' · '+esc(p.label):''}</div>`:'').join('')}
     ${kindOf(r)==='비품'?(()=>{ const e=evOf(o); return `<div class="holder">${e.has?`<span class="ev-ok">지출증빙 ✓ ${esc(e.name)}${e.no?` <span class="n">(${esc(e.no)})</span>`:''}</span>`:'<span class="ev-no">지출증빙 없음</span>'}</div>`; })():''}
+    ${(()=>{ const e=r.ev||o.ev, T={cash:'현금영수증',tax:'세금계산서',none:'받지 않음'}; if(!e||!T[e.type]) return '<div class="holder"><span class="ev-no">증빙 발행처 미입력</span></div>'; return `<div class="holder">증빙 ${T[e.type]}${e.type!=='none'?` · ${esc(e.store||'')} <span class="n">(${esc(evNoFmt(e.no))})</span>`:''}${e.memo?' · '+esc(e.memo):''}</div>`; })()}
     ${warn?WARN_HTML:''}
     <div class="chips">${statusChips(r)}</div></div>`; }
 async function openDetail(id){
