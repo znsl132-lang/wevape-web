@@ -657,6 +657,71 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 .ev-ck .tx{word-break:keep-all}
 .ev-ck:has(input:checked){color:var(--ink)}
 .h-row .meta .ev-miss{color:var(--orange);font-weight:600}
+/* 청구이력 3판 (2026-12-09): 알약 배지 대신 「입금 / 증빙」 두 줄 · 색은 손댈 곳에만 */
+.h-row.r3{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tt am" "sub sub" "dl dl" "acts acts";column-gap:12px;align-items:baseline;padding:16px 8px 14px;border-radius:0;border-top:1px solid var(--line)}
+.h-row.r3:hover{background:transparent}
+.h-month + .h-row.r3,.fold-body > .h-row.r3:first-child{border-top:0}
+.r3 .tt{grid-area:tt;min-width:0;font-size:var(--f-m);font-weight:800;color:var(--ink);word-break:keep-all}
+.r3 .am{grid-area:am;font-size:var(--f-l);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.r3 .sub{grid-area:sub;margin-top:4px;display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--f-s);color:var(--ink-3)}
+.r3 .sub .dt{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ink-4)}
+.r3 .sub .dt.k-비품{background:var(--k-supply)}.r3 .sub .dt.k-관리비{background:var(--k-fee)}.r3 .sub .dt.k-택배비{background:var(--k-ship)}.r3 .sub .dt.k-그외{background:#6C5BB0}
+.r3 .sub .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r3 .sub .op{flex:none;color:var(--navy-ink);font-weight:700}
+.r3 .sub .ev-miss{color:var(--orange);font-weight:600}
+.r3 .dl3{grid-area:dl;margin:10px 0 0;display:grid;grid-template-columns:44px minmax(0,1fr);row-gap:6px;font-size:var(--f-s)}
+.r3 .dl3 dt{color:var(--ink-3);font-weight:600}
+.r3 .dl3 dd{margin:0;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.r3 .dl3 .ok{display:inline-flex;color:var(--green)}
+.r3 .dl3 .wt{color:var(--orange);font-weight:700}
+.r3 .dl3 .mu{color:var(--ink-3);font-weight:500}
+.r3 .dl3 svg{width:14px;height:14px;flex:none}
+.r3 .evb3{display:inline-flex;align-items:center;gap:2px;border:0;background:none;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-align:left;border-radius:6px}
+.r3 .evb3:hover{color:var(--navy-ink)}
+.r3 .evb3.miss{color:var(--orange);font-weight:700}
+.r3 .evb3.none{color:var(--ink-3)}
+.r3 .acts{grid-area:acts;position:relative;display:flex;gap:4px;margin:12px 0 0;justify-content:flex-start}
+.r3 .acts .btn{height:36px;padding:0 12px;font-size:var(--f-s)}
+.r3 .acts .more{margin-left:auto;width:36px;padding:0;justify-content:center}
+.r3 .acts .more svg{width:18px;height:18px}
+.r3 .mm.up{top:auto;bottom:40px}
+.h-row.r3.menu-open{z-index:40}
+.r3 .mm{position:absolute;right:0;top:40px;z-index:60;min-width:150px;padding:6px;border-radius:14px;background:var(--card);box-shadow:var(--sh-3);display:flex;flex-direction:column}
+.r3 .mm[hidden]{display:none}
+.r3 .mm button{height:40px;padding:0 12px;border:0;background:none;border-radius:10px;font:inherit;font-size:var(--f-s);font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+.r3 .mm button:hover{background:var(--fill)}
+.r3 .mm button.danger{color:var(--red)}
+.r3 .mm button:disabled{color:var(--ink-4);cursor:default;background:none}
+@media (min-width:900px){
+ .h-row.r3{grid-template-columns:minmax(0,1fr) 300px 130px 340px;grid-template-areas:"tt dl am acts" "sub dl am acts";column-gap:24px;align-items:center;padding:14px 8px}
+ .r3 .dl3{margin:0}.r3 .dl3 dd{flex-wrap:nowrap;white-space:nowrap}
+ .r3 .am{text-align:right}
+ .r3 .tt{align-self:end}.r3 .sub{align-self:start;margin-top:2px}
+ .r3 .acts{margin:0;justify-content:flex-end}.r3 .acts .more{margin-left:0}
+}
+.ev-sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px;padding:0 8px;font-size:var(--f-s);color:var(--ink-3)}
+.ev-sum button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--orange);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ev-sum button.off{color:var(--navy-ink)}
+/* 증빙 발행처 입력창 */
+.evs .sheet{width:460px;text-align:left;padding:var(--s-6)}
+.evs .sub{margin-top:4px;font-size:var(--f-s);color:var(--ink-3)}
+.evs .lb{display:block;margin:var(--s-5) 0 8px;font-size:var(--f-s);font-weight:700;color:var(--ink-2)}
+.evs .lb small{font-weight:600;color:var(--ink-3)}
+.evs .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:var(--fill)}
+.evs .seg3 button{height:44px;border:0;border-radius:10px;background:none;font:inherit;font-size:var(--f-s);font-weight:700;color:var(--ink-3);cursor:pointer;white-space:nowrap;transition:background var(--d-fast) ease,color var(--d-fast) ease}
+.evs .seg3 button.on{background:var(--card);color:var(--navy-ink);box-shadow:var(--sh-1)}
+.evs .hint3{margin-top:6px;font-size:12px;color:var(--ink-3)}
+.evs .bz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;transition:opacity var(--d-fast) ease}
+.evs .bz.off{opacity:.35;pointer-events:none}
+.evs .bz button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:52px;padding:6px 10px;border-radius:12px;background:var(--fill);border:1.5px solid transparent;font:inherit;font-size:var(--f-s);font-weight:700;color:var(--ink-2);cursor:pointer;text-align:left}
+.evs .bz button small{font-size:11px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.evs .bz button.on{background:var(--navy-soft);color:var(--navy-ink);border-color:var(--navy-ink)}
+.evs .bz button.on small{color:var(--navy-ink)}
+.evs .memo{width:100%;height:44px;border:0;border-radius:12px;background:var(--fill);padding:0 14px;font:inherit;font-size:16px}
+.evs .row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:var(--s-6)}
+.evs .row .btn{height:52px}
+@media (max-width:640px){.modal.evs{place-items:end center}.evs .sheet{width:100%;max-width:100%;border-radius:22px 22px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto}.evs .bz button{min-height:48px;padding:6px 8px}}
+
 
 /* ───────── 사용법 모션 (새 화면 모습 그대로 축소) ───────── */
 #intro{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:var(--s-4);background:rgba(243,245,248,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity var(--d-base) ease}
@@ -1167,6 +1232,13 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 </div>
 
 <div class="toast" id="toast" role="status"><span class="ic"></span><span id="toastText"></span></div>
+<div class="modal evs" id="evSheet" hidden><div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="evT">
+  <h3 id="evT">증빙 발행처</h3><p class="sub" id="evSub"></p>
+  <span class="lb">무엇으로 받았나요</span><div class="seg3" id="evType" role="radiogroup"><button type="button" data-t="cash" role="radio">현금영수증</button><button type="button" data-t="tax" role="radio">세금계산서</button><button type="button" data-t="none" role="radio">받지 않음</button></div>
+  <p class="hint3">현금영수증은 사업자 지출증빙으로 받은 경우만 해당합니다</p>
+  <span class="lb">어느 지점 사업자로 받았나요 <small id="evDef"></small></span><div class="bz" id="evBz" role="radiogroup"></div>
+  <span class="lb">메모 (선택)</span><input class="memo" id="evMemo" maxlength="100" placeholder="예: 승인번호, 발행일" autocomplete="off">
+  <div class="row"><button class="btn" id="evNo" type="button">취소</button><button class="btn primary" id="evOk" type="button">저장</button></div></div></div>
 <div class="modal" id="modal" hidden>
   <div class="scrim"></div>
   <div class="sheet" role="dialog" aria-modal="true">
@@ -1198,7 +1270,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.03-2'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.09-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -2126,36 +2198,55 @@ function rowTitle(r){ const m=Number(String(r.month).slice(5)), k=r.kind||'비�
 function rowMeta(r){ const k=r.kind||'비품', d=md(r.date);
   const base = k==='비품' ? `${d} 주문` : (k==='관리비'||k==='그외') ? `${d} 청구${r.dueDate?(k==='그외'?' · 입금 기한 ':' · 납기 ')+md(r.dueDate):''}` : `${d} 청구`;
   return base + ' · ' + (r.paySummary||'입금 정보 없음'); }
-function evMissHTML(id){ const o=ORDER_CACHE[id]; return (o && !String(o.evNo??'').trim()) ? '<span class="ev-miss"> · 지출증빙 없음</span>' : ''; }
+function evMissHTML(id){ const rr=(S.rows||[]).find(x=>String(x.id)===String(id)); if(rr && rr.evNo!==undefined) return String(rr.evNo).trim()?'':'<span class="ev-miss"> · 지출증빙 없음</span>'; const o=ORDER_CACHE[id]; return (o && !String(o.evNo??'').trim()) ? '<span class="ev-miss"> · 지출증빙 없음</span>' : ''; }
 function rowMetaHTML(r){ const m=rowMeta(r), i=m.indexOf(' · '); return (r.kind||'비품')!=='비품' ? esc(m) : esc(m.slice(0,i))+evMissHTML(r.id)+esc(m.slice(i)); }
 /* 비품 줄의 증빙 번호는 목록에 없어서 주문을 읽어(get) 확인 — 한 번 읽으면 기억 */
 const EV_Q=new Set(); let evRun=0;
 function checkEvidence(root){
-  qsa('.h-row[data-id]',root).forEach(row=>{ const id=row.dataset.id, r=(S.rows||[]).find(x=>String(x.id)===id); if(!r||(r.kind||'비품')!=='비품'||ORDER_CACHE[id]) return; EV_Q.add(id); });
+  qsa('.h-row[data-id]',root).forEach(row=>{ const id=row.dataset.id, r=(S.rows||[]).find(x=>String(x.id)===id); if(!r||(r.kind||'비품')!=='비품'||ORDER_CACHE[id]||r.evNo!==undefined) return; EV_Q.add(id); });
   pumpEv();
 }
 function pumpEv(){
   while(evRun<3 && EV_Q.size){ const id=EV_Q.values().next().value; EV_Q.delete(id); evRun++;
-    getOrder(id).then(()=>{ const h=evMissHTML(id); if(h) qsa(`.h-row[data-id="${CSS.escape(id)}"] .meta`).forEach(m=>{ if(!qs('.ev-miss',m)){ const r=(S.rows||[]).find(x=>String(x.id)===id); if(r) m.innerHTML=rowMetaHTML(r); m.title=m.textContent; } }); })
+    getOrder(id).then(()=>{ if(evMissHTML(id)){ clearTimeout(pumpEv._t); pumpEv._t=setTimeout(()=>refreshRows(false),300); } })
       .catch(()=>{}).finally(()=>{ evRun--; pumpEv(); }); }
 }
 function payLines(r){ return String(r.paySummary||'').split(' / ').map(s=>s.trim()).filter(Boolean); }
 function statusChips(r){ return r.paid ? `<span class="chip ok">${IC.check}입금 완료</span>${r.ack?`<span class="chip ok">${IC.check}지점 확인</span>`:'<span class="chip mute">지점 확인 전</span>'}` : '<span class="chip wait">입금 대기</span>'; }
+/* ---- 증빙 발행처 (2026-12-09 · 실장님 요청): 어느 지점 사업자로 현금영수증·세금계산서를 받았는지 건별로 ---- */
+const EV_T={cash:'현금영수증',tax:'세금계산서',none:'받지 않음'};
+const SVG_CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const SVG_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const SVG_MORE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+function storeByNo(no){ no=String(no||'').replace(/\D/g,''); return Object.keys(EV_BIZ).find(k=>EV_BIZ[k]===no)||''; }
+function evLine(r){ const e=r.ev;
+  if(!e||!EV_T[e.type]) return `<button type="button" class="evb3 miss" data-act="ev">입력 필요${SVG_CH}</button>`;
+  if(e.type==='none') return `<button type="button" class="evb3 none" data-act="ev">받지 않음${SVG_CH}</button>`;
+  return `<button type="button" class="evb3" data-act="ev" title="${esc(e.store)} 사업자 ${esc(bizNo(e.no))}${e.memo?' · '+esc(e.memo):''} — 눌러서 바꾸기">${EV_T[e.type]} · ${esc(shortName(e.store)||e.store)} 발행${SVG_CH}</button>`; }
+function payLine3(r){ const k=r.kind||'비품';
+  if(r.paid) return `<span class="ok">${SVG_OK}</span>완료<span class="mu">· ${r.ack?'지점 확인함':'지점 확인 전'}</span>`;
+  const due=r.dueDate&&(k==='관리비'||k==='그외') ? `<span class="mu">· ${k==='그외'?'입금 기한':'납기'} ${md(r.dueDate)}</span>` : '';
+  return `<span class="wt">대기 중</span>${due}`; }
 function rowHTML(r,showKind=true){
   const k=r.kind||'비품', lines=payLines(r), open=(k==='비품'&&r.id===S.orderId)||(k!=='비품'&&r.id===BL.orderId);
-  return `<div class="h-row ${showKind?'':'nokind'}" data-id="${esc(r.id)}" data-flip="row-${esc(r.id)}">${showKind?`<span class="kind k-${k}">${kn(k)}</span>`:''}
-    <div class="h-main"><div class="ttl">${esc(rowTitle(r))}</div><div class="meta">${rowMetaHTML(r)}</div></div>
-    <div class="st">${open?'<span class="chip navy">화면에 열림</span>':''}${statusChips(r)}</div><div class="amt n">${won(r.itemTotal)}</div>
-    <div class="acts">${k==='비품'?`<button class="btn sm soft" data-act="xlsx" title="엑셀 받기">${IC.down}엑셀<span class="w2"> 받기</span></button><button class="btn sm quiet" data-act="prev" title="엑셀 미리보기"><span><span class="w2">미리</span>보기</span></button>`:''}<button class="btn sm quiet" data-act="copy" title="멘트 복사">멘트<span class="w2"> 복사</span></button><button class="btn sm quiet" data-act="line" ${lines.length?'':'disabled'} title="${esc(lines.join('\n'))||'입금 정보 없음'}">한 줄<span class="w2"> 복사</span></button><button class="btn sm quiet" data-act="load">불러오기</button><button class="btn sm quiet danger" data-act="del">삭제</button></div></div>`;
+  return `<div class="h-row r3" data-id="${esc(r.id)}" data-flip="row-${esc(r.id)}">
+    <div class="tt">${esc(rowTitle(r))}</div><div class="am n">${won(r.itemTotal)}</div>
+    <div class="sub"><span class="dt k-${k}"></span><span class="tx">${showKind?esc(kn(k))+' · ':''}${rowMetaHTML(r)}</span>${open?'<span class="op">· 화면에 열림</span>':''}</div>
+    <dl class="dl3"><dt>입금</dt><dd>${payLine3(r)}</dd><dt>증빙</dt><dd>${evLine(r)}</dd></dl>
+    <div class="acts">${k==='비품'?`<button class="btn sm soft" data-act="xlsx" title="엑셀 받기">${IC.down}엑셀</button>`:''}<button class="btn sm quiet" data-act="copy">멘트 복사</button><button class="btn sm quiet" data-act="load">불러오기</button><button class="btn sm quiet more" data-act="more" aria-label="더 보기" aria-expanded="false">${SVG_MORE}</button>
+      <div class="mm" hidden>${k==='비품'?'<button type="button" data-act="prev">엑셀 미리보기</button>':''}<button type="button" data-act="line" ${lines.length?'':'disabled'} title="${esc(lines.join('\n'))||'입금 정보 없음'}">송금용 한 줄 복사</button><button type="button" class="danger" data-act="del">삭제</button></div></div></div>`;
 }
 function skeletonRows(n){ return Array.from({length:n},()=>'<div class="sk-row"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>').join(''); }
 function renderList(animate){
   const w=$('listWrap'); $('hHint').textContent=`${$('store').value}의 비품 · 관리비 · 택배비 · 기타비용`;
   if(!S.rows){ w.innerHTML = S.rowsErr ? `<div class="empty bad">${esc(S.rowsErr)}</div>` : skeletonRows(6); return; }
-  const list=S.rows.filter(r=>S.filter==='전체'||(r.kind||'비품')===S.filter);
+  const base=S.rows.filter(r=>S.filter==='전체'||(r.kind||'비품')===S.filter), nMiss=base.filter(r=>!(r.ev&&EV_T[r.ev.type])).length;
+  if(!nMiss) S.evMissOnly=false;
+  const list=S.evMissOnly ? base.filter(r=>!(r.ev&&EV_T[r.ev.type])) : base;
+  const evSum=base.length ? `<div class="ev-sum">${S.evMissOnly?`<span>증빙 미입력 ${nMiss}건만 보는 중</span><button type="button" class="off" data-evf="0">전체 보기</button>`:`<span>증빙 ${base.length-nMiss}건 입력됨</span>${nMiss?`<button type="button" data-evf="1">미입력 ${nMiss}건만 보기</button>`:''}`}</div>` : '';
   if(!list.length){ w.innerHTML=`<div class="empty">${S.filter==='전체'?'아직 이 지점의 주문 내역이 없습니다.':`아직 ${S.filter} 내역이 없습니다.`}</div>`; return; }
   const g={}; list.forEach(r=>{ (g[r.month]=g[r.month]||[]).push(r); });
-  w.innerHTML=Object.keys(g).sort().reverse().map(k=>{
+  w.innerHTML=evSum+Object.keys(g).sort().reverse().map(k=>{
     const rs=g[k].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.savedAt).localeCompare(String(a.savedAt)));
     const tot=rs.reduce((a,r)=>a+(Number(r.itemTotal)||0),0), wn=rs.filter(r=>!r.paid).length;
     return `<div class="h-month" data-flip="m-${k}"><b>${monLabel(k)}</b><span class="hint">${rs.length}건${wn?` · 입금 대기 ${wn}건`:' · 모두 입금 완료'}</span><span class="mt n">${won(tot)}</span></div>`+rs.map(r=>rowHTML(r)).join('');
@@ -2179,6 +2270,9 @@ $('panel').addEventListener('click',e=>{ const h=e.target.closest('.fold-head');
 $('panel').addEventListener('click',async e=>{
   const b=e.target.closest('.h-row [data-act]'); if(!b) return; const row=b.closest('.h-row'), id=row.dataset.id, r=(S.rows||[]).find(x=>String(x.id)===id); if(!r) return;
   const act=b.dataset.act;
+  if(act==='more'){ const mm=qs('.mm',row), open=mm.hidden; closeMenus(); mm.hidden=!open; mm.classList.remove('up'); row.classList.toggle('menu-open',open); b.setAttribute('aria-expanded',open); if(open){ const rc=mm.getBoundingClientRect(), ft=qs('footer'), lim=Math.min(innerHeight, ft?ft.getBoundingClientRect().top:innerHeight)-8; if(rc.bottom>lim && b.getBoundingClientRect().top-rc.height>70) mm.classList.add('up'); const f=qs('button:not(:disabled)',mm); if(f) f.focus(); } return; }
+  closeMenus();
+  if(act==='ev') return openEv(r);
   if(act==='xlsx') return histXlsx(id,b);
   if(act==='prev') return histPreview(id,b);
   if(act==='copy') return histMsg(id,b);
@@ -2186,6 +2280,43 @@ $('panel').addEventListener('click',async e=>{
   if(act==='load') return loadOrder(id);
   if(act==='del') return deleteOrder(r,row,b);
 });
+function closeMenus(){ qsa('.r3 .mm:not([hidden])').forEach(m=>{ m.hidden=true; const hr=m.closest('.h-row'); if(hr) hr.classList.remove('menu-open'); const b=m.parentNode.querySelector('[data-act=more]'); if(b) b.setAttribute('aria-expanded','false'); }); }
+document.addEventListener('click',e=>{ if(!e.target.closest('.r3 .acts')) closeMenus(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeMenus(); });
+$('panel').addEventListener('click',e=>{ const f=e.target.closest('[data-evf]'); if(!f) return; S.evMissOnly=f.dataset.evf==='1'; renderList(true); });
+const EVS={r:null,type:'',store:''};
+function openEv(r){
+  EVS.r=r; const e=r.ev&&EV_T[r.ev.type] ? r.ev : null, k=r.kind||'비품';
+  const def = e&&e.store ? e.store : (k==='비품'&&storeByNo(r.evNo)) || r.store || $('store').value;
+  EVS.type=e?e.type:''; EVS.store=def;
+  $('evSub').textContent=`${rowTitle(r)} · ${won(r.itemTotal)} · ${md(r.date)} ${k==='비품'?'주문':'청구'}`;
+  $('evDef').textContent = e ? '' : (k==='비품'&&storeByNo(r.evNo) ? '· 주문 때 고른 지출증빙 지점이 골라져 있습니다' : '· 처음엔 이 지점이 골라져 있습니다');
+  $('evBz').innerHTML=Object.keys(EV_BIZ).map(st=>`<button type="button" role="radio" data-st="${esc(st)}"><span>${esc(shortName(st)===st?st:(st.startsWith('구월')?st:shortName(st)))}</span><small>${bizNo(EV_BIZ[st])}</small></button>`).join('');
+  $('evMemo').value=e&&e.memo||''; evSync();
+  const m=$('evSheet'); m.hidden=false; void m.offsetWidth; m.classList.add('on');
+}
+function evSync(){
+  qsa('#evType button').forEach(b=>{ const on=b.dataset.t===EVS.type; b.classList.toggle('on',on); b.setAttribute('aria-checked',on); });
+  qsa('#evBz button').forEach(b=>{ const on=b.dataset.st===EVS.store; b.classList.toggle('on',on); b.setAttribute('aria-checked',on); });
+  $('evBz').classList.toggle('off',EVS.type==='none');
+  const ok=EVS.type && (EVS.type==='none'||EVS.store); $('evOk').disabled=!ok||EVS.saving; $('evOk').textContent=EVS.saving?'저장하는 중':EVS.type?'저장':'종류를 골라 주세요';
+}
+function closeEv(){ const m=$('evSheet'); m.classList.remove('on'); setTimeout(()=>{ m.hidden=true; },RM?0:D.fast); }
+$('evType').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b) return; EVS.type=b.dataset.t; evSync(); });
+$('evBz').addEventListener('click',e=>{ const b=e.target.closest('[data-st]'); if(!b) return; EVS.store=b.dataset.st; evSync(); });
+$('evNo').onclick=closeEv; qs('#evSheet .scrim').onclick=()=>{ if(!EVS.saving) closeEv(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('evSheet').hidden && !EVS.saving) closeEv(); });
+$('evOk').onclick=async()=>{
+  const r=EVS.r; if(!r||!EVS.type||EVS.saving) return;
+  const ev={type:EVS.type, store:EVS.type==='none'?'':EVS.store, no:EVS.type==='none'?'':EV_BIZ[EVS.store], memo:$('evMemo').value.trim()};
+  EVS.saving=true; evSync();
+  try{
+    const res=await api(null,{action:'evidence', id:r.id, ev}); if(!res||!res.ok) throw new Error((res&&res.error)||'저장 실패');
+    const nv=res.ev||ev; (S.rows||[]).forEach(x=>{ if(String(x.id)===String(r.id)) x.ev=nv; }); if(ORDER_CACHE[r.id]) ORDER_CACHE[r.id].ev=nv;
+    EVS.saving=false; closeEv(); refreshRows(false);
+    toast(ev.type==='none' ? '「받지 않음」으로 저장했습니다' : `${EV_T[ev.type]} · ${shortName(ev.store)} 발행으로 저장했습니다`);
+  }catch(e){ EVS.saving=false; evSync(); toast('저장하지 못했습니다 — '+String(e.message||e).replace(/^(Error|Exception):\s*/,''),'bad'); }
+};
 async function deleteOrder(r, row, btn){
   const id=r.id, label=`${String(r.date).slice(0,10)} · ${won(r.itemTotal)}`;
   if(!(await ask({title:'이 내역을 완전히 삭제할까요?',big:`${fmt(r.itemTotal)}<small>원</small>`,text:`${$('store').value} · ${r.kind||'비품'} · ${label}`,note:'지난 청구이력과 월 합계에서 빠지고 되돌릴 수 없습니다.',yes:'삭제',danger:true}))) return;
