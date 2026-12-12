@@ -707,11 +707,11 @@ $('st-reload').onclick = function () { loadStats(); loadReact(); };
 function n0(v) { return v === null || v === undefined ? '—' : Number(v).toLocaleString(); }
 function renderReact(d) {
   var one = function (name, m) {
-    if (!m.posts) return '<div class="rxc"><b>' + name + '</b><div class="small">최근 ' + d.days + '일 동안 올라간 글이 없거나 아직 읽지 않았습니다</div></div>';
+    if (!m.posts) return '<div class="rxc"><b>' + name + '</b><div class="small">읽은 글이 없습니다. 「지금 다시 읽기」를 눌러 주세요</div></div>';
     return '<div class="rxc"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>' + name + '</b><span class="small">글 ' + m.posts + '건 · 글당 반응 ' + m.perPost + '</span></div>' +
       '<div class="rxg"><span><i>조회</i>' + n0(m.views) + '</span><span><i>좋아요</i>' + n0(m.likes) + '</span><span><i>댓글</i>' + n0(m.comments) + '</span><span><i>공유</i>' + n0(m.shares) + '</span><span><i>저장</i>' + n0(m.saved) + '</span></div></div>';
   };
-  $('rx-line').textContent = '최근 ' + d.days + '일 · 인스타그램과 X에 올라간 글의 조회·좋아요·댓글·공유' + (d.readAt ? ' · ' + d.readAt + ' 기준' : '');
+  $('rx-line').textContent = (d.recent === false && d.lastAt ? '최근 ' + d.days + '일 동안 올라간 글이 없어 가장 최근 글(마지막 ' + d.lastAt.slice(0, 10) + ')로 보여 드립니다' : '최근 ' + d.days + '일 · 인스타그램과 X에 올라간 글의 조회·좋아요·댓글·공유') + (d.readAt ? ' · ' + d.readAt + ' 기준' : '');
   $('rx-cards').innerHTML = one('인스타그램', d.ig) + one('X', d.x);
   var box = $('rx-posts'); box.innerHTML = '';
   if (d.posts.length) box.appendChild(el('div', { class: 'small', style: 'font-weight:700;color:var(--ink);margin-top:4px' }, '글별 반응 · 많은 순'));
