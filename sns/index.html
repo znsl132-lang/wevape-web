@@ -486,7 +486,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   </div>
   <div id="s-list" style="display:flex;flex-direction:column;gap:16px"></div>
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
-    <div><h2>기본 로고</h2><div class="small" style="margin-top:4px">안내문을 만들 때 다시 그리지 않고, 넣어 둔 파일을 맨 아래 검정 띠에 그대로 얹습니다. 이름에 「흰」이 들어간 로고를 먼저 쓰고, 없으면 가장 나중에 넣은 로고를 씁니다. 바탕이 투명한 PNG가 가장 좋습니다.</div></div>
+    <div><h2>기본 로고</h2><div class="small" style="margin-top:4px">안내문을 만들 때 다시 그리지 않고, 디자인이 비워 둔 자리에 넣어 둔 파일을 그대로 얹습니다. 바탕이 어두우면 이름에 「흰」이 들어간 로고를, 밝으면 검정(기본) 로고를 씁니다. 로고 둘레의 빈 여백은 자동으로 잘라 냅니다.</div></div>
     <button class="pill line press fade" id="a-logo-add" type="button" style="align-self:flex-start">로고 넣기</button>
     <input id="a-logo-files" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div class="shopgrid" id="a-logo-list" style="margin-top:0"></div>
@@ -1249,7 +1249,7 @@ $('a-pop-files').onchange = function () { assetUpload(this, $('a-pop-add'), 'POP
 S.nprods = [];
 function renderNoticeBox() {
   var sub = $('n-sub').value, auto = sub === '자동', pops = AS.items.filter(function (x) { return x.kind === 'POP 예시'; }), same = pops.filter(function (x) { return x.sub === sub; }), prods = AS.items.filter(function (x) { return x.kind === '제품 사진'; }), logo = AS.items.some(function (x) { return x.kind === '로고'; });
-  $('n-info').textContent = (auto ? (pops.length ? '적은 내용을 보고 종류를 고른 뒤, 같은 종류 POP 예시를 보고 말투와 배치를 맞춥니다. 넣어 둔 제품 이름이 있으면 그 제품 사진을 씁니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다.') : same.length ? '「' + sub + '」 POP 예시 ' + same.length + '장을 보고 말투와 배치를 맞춥니다.' : pops.length ? '「' + sub + '」 예시가 없어 다른 종류 예시 ' + pops.length + '장을 참고합니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다. 설정에서 예시를 넣으면 그 모양을 따릅니다.') + (logo ? ' 인스타그램 게시용 크기(1080×1350)로 만들고 맨 아래 검정 띠에 로고 원본을 얹습니다.' : ' 넣어 둔 로고가 없어 로고 없이 만듭니다.');
+  $('n-info').textContent = (auto ? (pops.length ? '적은 내용을 보고 종류를 고른 뒤, 같은 종류 POP 예시를 보고 말투와 배치를 맞춥니다. 넣어 둔 제품 이름이 있으면 그 제품 사진을 씁니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다.') : same.length ? '「' + sub + '」 POP 예시 ' + same.length + '장을 보고 말투와 배치를 맞춥니다.' : pops.length ? '「' + sub + '」 예시가 없어 다른 종류 예시 ' + pops.length + '장을 참고합니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다. 설정에서 예시를 넣으면 그 모양을 따릅니다.') + ' 주제에 맞는 분위기로 기획 → 상위 모델로 그리기 → 디자인 검수 순서로 1~2분 걸리고, 검수에서 모자라면 한 번 다시 그립니다.' + (logo ? ' 1080×1350 게시용으로 맞추고, 디자인이 비워 둔 위나 아래 자리에 로고 원본을 얹습니다.' : ' 넣어 둔 로고가 없어 로고 없이 만듭니다.');
   S.nprods = S.nprods.filter(function (id) { return prods.some(function (x) { return x.id === id; }); });
   $('n-prodrow').hidden = !prods.length; var box = $('n-prods'); box.innerHTML = '';
   prods.forEach(function (x) {
@@ -1269,33 +1269,64 @@ function setMode(mode) {
 }
 $('mode').onclick = function (ev) { var b = ev.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
 function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('그림을 읽지 못했습니다')); }; i.src = src; }); }
-/* 게시용 크기(1080×1350)로 맞추고, 맨 아래 1/9 띠를 검정으로 덮은 뒤 로고 원본을 가운데 얹는다 */
-function stampLogo(photo, logo, band) {
-  var W = 1080, H = 1350;
-  return Promise.all([loadImg('data:' + photo.mediaType + ';base64,' + photo.data), logo && logo.data ? loadImg('data:' + logo.mediaType + ';base64,' + logo.data) : Promise.resolve(null)]).then(function (im) {
+/* 로고 준비: 흰 바탕이 깔린 로고는 흰색을 투명하게 바꾸고, 둘레의 빈 여백을 잘라 낸다 */
+function prepLogo(img) {
+  var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = img.width; c.height = img.height; g.drawImage(img, 0, 0);
+  var d = g.getImageData(0, 0, c.width, c.height), px = d.data, W = c.width, H = c.height;
+  if (px[3] > 250 && px[px.length - 1] > 250) {
+    for (var i = 0; i < px.length; i += 4) { var m = Math.min(px[i], px[i + 1], px[i + 2]); if (m > 235) px[i + 3] = 0; else if (m > 200) px[i + 3] = Math.round(px[i + 3] * (235 - m) / 35); }
+  }
+  var x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  g.putImageData(d, 0, 0); if (x1 < 0) return c;
+  var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+/* 게시용 1080×1350으로 맞추고, 디자인이 비워 둔 위·아래 자리의 밝기를 보고 흰/검정 로고를 골라 가운데 얹는다 */
+function stampLogo(photo, logos, pos) {
+  var W = 1080, H = 1350, src = function (x) { return 'data:' + x.mediaType + ';base64,' + x.data; }; logos = logos || {};
+  return Promise.all([loadImg(src(photo)), logos.light ? loadImg(src(logos.light)) : null, logos.dark ? loadImg(src(logos.dark)) : null]).then(function (im) {
     var c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.max(W / im[0].width, H / im[0].height), dw = im[0].width * k, dh = im[0].height * k;
     c.width = W; c.height = H; g.imageSmoothingQuality = 'high'; g.drawImage(im[0], (W - dw) / 2, (H - dh) / 2, dw, dh);
-    if (im[1]) {
-      var bh = Math.round(H / (band || 9)), s2 = Math.min(W * 0.34 / im[1].width, bh * 0.56 / im[1].height), lw = im[1].width * s2, lh = im[1].height * s2;
-      g.fillStyle = '#000'; g.fillRect(0, H - bh, W, bh); g.drawImage(im[1], (W - lw) / 2, H - bh + (bh - lh) / 2, lw, lh);
+    var out = { mediaType: 'image/jpeg', data: '', logo: '' };
+    if (im[1] || im[2]) {
+      var ah = Math.round(H / 8), ay = pos === 'top' ? Math.round(H * 0.02) : H - ah - Math.round(H * 0.02);
+      var a = g.getImageData(Math.round(W * 0.3), ay, Math.round(W * 0.4), ah).data, lum = 0;
+      for (var i = 0; i < a.length; i += 16) lum += 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+      lum = lum / (a.length / 16);
+      var useLight = lum < 140, pick = useLight ? (im[1] || im[2]) : (im[2] || im[1]); out.logo = pick === im[1] ? '흰 글자 로고' : '검정 로고';
+      var L = prepLogo(pick), s2 = Math.min(W * 0.3 / L.width, ah * 0.6 / L.height), lw = L.width * s2, lh = L.height * s2;
+      g.drawImage(L, (W - lw) / 2, ay + (ah - lh) / 2, lw, lh);
     }
-    return { mediaType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.92).split(',')[1] };
+    out.data = c.toDataURL('image/jpeg', 0.92).split(',')[1]; return out;
   }).catch(function () { return photo; });                  /* 크기를 못 맞춰도 안내문은 쓴다 */
 }
+/* 안내문 만들기: ① 기획 → ② 그리기 → ③ 검수 → 모자라면 한 번 다시 그리기 → 나은 쪽에 로고를 얹고 글을 쓴다 */
 function noticeGo() {
   var text = $('one').value.trim();
   if (text.length < 4) return say('n-msg', '안내문에 들어갈 내용을 적어 주세요.', true);
   if (S.busy || S.making) return;
   if (S.photos.length >= 6) return say('n-msg', '사진은 6장까지입니다. 안 쓰는 사진을 먼저 빼 주세요.', true);
-  making(true); say('n-msg', '예시를 보고 문구를 쓰고 안내문을 그리고 있습니다. 1분쯤 걸립니다.');
-  call('make_notice', { text: text, sub: $('n-sub').value, products: S.nprods, by: S.who }).then(function (r) {
-    return stampLogo(r.photo, r.logo, r.band).then(function (ph) {
-      S.photos.unshift({ mediaType: ph.mediaType, data: ph.data, url: 'data:' + ph.mediaType + ';base64,' + ph.data, tag: '안내문', product: !!r.product, ai: true, imageId: r.imageId || '' });
-      renderThumbs(); $('memo').value = [r.notice.headline].concat(r.notice.lines, r.memo ? [r.memo] : []).join('\n').slice(0, 1000); $('memo').oninput();
-      say('n-msg', '「' + r.sub + '」 안내문을 만들었습니다 · 예시 ' + r.used.examples + '장 참고' + (r.used.products ? ' · 제품 사진 ' + r.used.products + '장' : '') + (r.logo ? ' · ' + (r.used.logoName || '로고') + ' 얹음' : ' · 로고 없음') + ' · 1080×1350' + '. 이어서 함께 올릴 글을 씁니다.');
-      beep('done'); loadLib(); make();
+  var sub = $('n-sub').value, plan = null, best = null;
+  var round = function (n, fix) {
+    say('n-msg', (n === 1 ? '② 「' + plan.sub + '」 · ' + plan.concept : '② 고쳐서 한 번 더') + ' — 그리는 중입니다. 1분쯤 걸립니다.');
+    return call('notice_draw', { plan: plan, fix: fix, by: S.who }).then(function (d) {
+      say('n-msg', '③ 디자인 검수 중입니다. 글자·잘림·미감을 봅니다.');
+      return call('notice_check', { plan: plan, imageId: d.imageId }).then(function (r) {
+        if (!best || (r.ok && !best.r.ok) || (r.ok === best.r.ok && r.score > best.r.score)) best = { d: d, r: r };
+        if (!r.ok && n < 2) { say('n-msg', '검수 ' + r.score + '점 · ' + r.issues + ' — 고쳐서 한 번 더 그립니다.'); return round(2, r.fix + (r.textOk ? '' : ' Every Korean character must be exactly as given.')); }
+      });
     });
-  }).catch(function (e) { making(false); say('n-msg', e.message, true); beep('warn'); });
+  };
+  making(true); say('n-msg', '① 주제를 읽고 분위기·문구·디자인 기획서를 쓰는 중입니다.');
+  call('notice_plan', { text: text, sub: sub === '자동' ? '' : sub, products: S.nprods, by: S.who }).then(function (p) { plan = p; return round(1, ''); })
+    .then(function () { return stampLogo(best.d.photo, plan.logos, plan.brief.logo); })
+    .then(function (ph) {
+      S.photos.unshift({ mediaType: ph.mediaType, data: ph.data, url: 'data:' + ph.mediaType + ';base64,' + ph.data, tag: '안내문', product: !!plan.product, ai: true, imageId: best.d.imageId || '' });
+      renderThumbs();
+      var c = plan.copy; $('memo').value = [c.headline, c.sub].concat(c.info, [c.closing, plan.memo]).filter(Boolean).join('\n').slice(0, 1000); $('memo').oninput();
+      say('n-msg', '「' + plan.sub + '」 안내문 · 검수 ' + best.r.score + '점' + (best.r.ok ? '' : ' (기준 미달: ' + best.r.issues + ')') + ' · ' + (/pro/.test(best.d.model) ? '상위 모델' : '기본 모델') + ' · 예시 ' + plan.exIds.length + '장' + (plan.prodIds.length ? ' · 제품 사진 ' + plan.prodIds.length + '장' : '') + (ph.logo ? ' · ' + ph.logo + ' 얹음' : '') + ' · 1080×1350. 이어서 함께 올릴 글을 씁니다.', !best.r.ok);
+      beep(best.r.ok ? 'done' : 'warn'); loadLib(); make();
+    }).catch(function (e) { making(false); say('n-msg', e.message, true); beep('warn'); });
 }
 $('n-go').onclick = noticeGo;
 function shopCall(path, body, done) { body.by = S.who; return call(path, body).then(function (d) { renderShop(d); say('s-msg', done); beep(); }).catch(function (e) { say('s-msg', e.message, true); beep('warn'); }); }
