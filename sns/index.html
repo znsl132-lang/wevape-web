@@ -173,7 +173,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   aside .brand,aside .foot{display:none}
   nav{flex-direction:row}
   nav .ind{display:none}
-  nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;height:56px;padding:0;font-size:11px;text-align:center}
+  nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;height:56px;padding:0;font-size:10px;text-align:center;min-width:0}
   nav button[aria-current=page]{color:var(--ink);background:var(--soft)}
   h1{font-size:24px}
   .left{max-width:none}
@@ -210,6 +210,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     <span class="ind" id="navind"></span>
     <button class="fade" data-tab="home"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
     <button class="fade" data-tab="make"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>만들기</span></button>
+    <button class="fade" data-tab="video"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>영상</span></button>
     <button class="fade" data-tab="stats"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>통계</span></button>
     <button class="fade" data-tab="conn"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg><span>연결된 SNS</span></button>
   </nav>
@@ -333,6 +334,58 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   </div>
 </section>
 
+<!-- 영상 -->
+<section id="p-video" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
+  <div class="head"><div><h1>영상 만들기</h1><div class="lead" id="v-quota">이야기를 적으면 지시문을 먼저 보여 드립니다. 확인한 뒤에만 영상을 만듭니다</div></div></div>
+  <div class="make">
+    <div class="left">
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <label class="f" for="v-story">어떤 영상인가요<textarea id="v-story" maxlength="1500" style="min-height:150px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="예: 추운 겨울날 매장에 오신 손님을 직원이 반갑게 맞이하는 장면"></textarea></label>
+        <button class="pill line press fade" id="v-pick" type="button" style="justify-content:center">제품 사진 넣기 (3장까지, 안 넣어도 됩니다)</button>
+        <input id="v-files" type="file" accept="image/*" multiple hidden>
+        <div class="thumbs" id="v-thumbs" hidden></div>
+        <button class="big press fade" id="v-prompt" type="button">지시문 만들기</button>
+        <div class="say" id="v-msg" role="status"></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <h2>직접 만든 영상 넣기</h2>
+        <div class="small">제미나이 앱에서 직접 뽑은 영상 파일을 넣습니다. 요금이 들지 않습니다.</div>
+        <button class="pill soft press fade" id="v-put" type="button" style="justify-content:center">영상 파일 고르기 (30MB까지)</button>
+        <input id="v-file" type="file" accept="video/mp4,video/quicktime" hidden>
+        <div class="say" id="v-putmsg" role="status"></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="empty" id="v-empty"><b>아직 만든 영상이 없습니다</b>왼쪽에 이야기를 적고 「지시문 만들기」를 누르면, 영상에 무엇이 나올지 먼저 보여 드립니다.</div>
+      <div class="card" id="v-step2" hidden style="display:flex;flex-direction:column;gap:12px">
+        <h2>지시문 확인</h2>
+        <div id="v-sum" style="font-size:15px;line-height:1.65"></div>
+        <div id="v-caution"></div>
+        <label class="f" for="v-ptext">영상 모델에 보낼 지시문 (영어 · 고쳐도 됩니다)<textarea id="v-ptext" style="min-height:150px;font-size:13px"></textarea></label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <button class="big press fade" id="v-make" type="button">영상 만들기</button>
+          <span class="small" id="v-cost"></span>
+        </div>
+        <div class="say" id="v-makemsg" role="status"></div>
+      </div>
+      <div id="v-result" hidden style="display:flex;flex-direction:column;gap:14px">
+        <div class="pv">
+          <div class="pvc"><video id="v-player" controls playsinline style="display:block;width:100%;max-height:560px;background:#141926"></video><div class="pvf"><span id="v-id"></span><a id="v-down" download style="color:var(--ink);font-weight:700">내려받기</a></div></div>
+          <div class="card" style="display:flex;flex-direction:column;gap:12px">
+            <label class="f" for="v-ig">인스타그램 글 (릴스)<textarea id="v-ig" style="min-height:170px"></textarea></label>
+            <label class="f" for="v-x">X 글 (지금은 글만 올라갑니다)<textarea id="v-x" style="min-height:80px"></textarea></label>
+            <button class="pill line press fade" id="v-write" type="button" style="justify-content:center">이야기로 글 써 주기</button>
+            <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="v-ai" checked style="width:20px;height:20px">「AI로 제작한 영상입니다.」 문구 붙이기</label>
+            <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="v-prod" style="width:20px;height:20px">제품이 나오는 영상입니다</label>
+            <button class="big press fade" id="v-send" type="button">올리기</button>
+            <div class="say" id="v-sendmsg" role="status"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- 통계 -->
 <section id="p-stats" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
   <h1>통계</h1>
@@ -403,7 +456,7 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics();
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
@@ -419,7 +472,7 @@ $('gate').onsubmit = function (ev) {
 };
 
 /* ── 화면 이동 ── */
-var TABS = ['home', 'make', 'stats', 'conn'];
+var TABS = ['home', 'make', 'video', 'stats', 'conn'];
 function go(tab) {
   S.tab = tab;
   TABS.forEach(function (t) { var p = $('p-' + t); p.hidden = t !== tab; if (t === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
@@ -793,6 +846,84 @@ $('send').onclick = function () {
     '<ul class="why"><li><b>잡힌 내용</b> · ' + esc(caught.join(', ')) + '</li><li>4월 24일 이후 생산분은 광고 제한 대상입니다</li><li>누가 언제 올렸는지 기록에 남습니다</li></ul>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big line press fade" type="button" id="yes" style="flex:1 1 140px">올리기</button></div>', '올리기 전 확인', true);
   d.querySelector('#yes').onclick = function () { closeDlg(); reallySend(true, caught.join(', ')); };
+};
+
+/* ── 영상: 이야기 → 지시문 확인 → 영상 만들기(요금) → 글 → 올리기 ── */
+var V = { photos: [], id: '', product: false };
+function vQuota(d) { V.quota = d; $('v-quota').textContent = '이번 달 ' + d.used + ' / ' + d.max + '편 만들었습니다 · 한 편에 약 ' + d.usdEach + '달러 · 지시문을 확인한 뒤에만 영상을 만듭니다'; $('v-cost').textContent = '누르면 약 ' + d.usdEach + '달러가 듭니다 · 1~3분 걸립니다'; }
+function loadVideo() { return call('video_list').then(vQuota).catch(function () {}); }
+function vThumbs() {
+  var box = $('v-thumbs'); box.innerHTML = ''; box.hidden = !V.photos.length;
+  V.photos.forEach(function (p, i) {
+    var t = el('div', { class: 'thumb' }, '<button class="x press" type="button" aria-label="사진 ' + (i + 1) + ' 빼기"><span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>');
+    t.style.backgroundImage = 'url(' + p.url + ')'; t.querySelector('.x').onclick = function () { V.photos.splice(i, 1); vThumbs(); }; box.appendChild(t);
+  });
+  $('v-prod').checked = V.photos.length > 0;
+}
+$('v-pick').onclick = function () { $('v-files').click(); };
+$('v-files').onchange = function () {
+  var files = [].filter.call(this.files, function (f) { return /^image\//.test(f.type); }).slice(0, 3 - V.photos.length); this.value = '';
+  Promise.all(files.map(shrink)).then(function (ps) { V.photos = V.photos.concat(ps); vThumbs(); }).catch(function (e) { say('v-msg', e.message, true); });
+};
+function vPhotos() { return V.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }); }
+$('v-prompt').onclick = function () {
+  var b = this, story = $('v-story').value.trim();
+  if (story.length < 10) return say('v-msg', '어떤 영상인지 조금 더 적어 주세요.', true);
+  b.disabled = true; say('v-msg', '지시문을 쓰고 있습니다. 영상은 아직 만들지 않습니다.');
+  call('video_prompt', { story: story, photos: vPhotos() }).then(function (d) {
+    vQuota(d); $('v-empty').hidden = true; $('v-step2').hidden = false; $('v-result').hidden = true;
+    $('v-sum').textContent = d.summary; $('v-ptext').value = d.prompt; $('v-caution').innerHTML = d.caution ? note('warn', esc(d.caution)) : '';
+    say('v-msg', '오른쪽에서 내용을 확인해 주세요.'); say('v-makemsg', ''); beep();
+  }).catch(function (e) { say('v-msg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+function vShow(id, src) {
+  V.id = id; $('v-empty').hidden = true; $('v-result').hidden = false; $('v-player').src = src; $('v-down').href = src; $('v-down').setAttribute('download', id + '.mp4'); $('v-id').textContent = id;
+  say('v-sendmsg', ''); renderChans();
+}
+$('v-make').onclick = function () {
+  var b = this, t0 = Date.now(); b.disabled = true;
+  var tick = setInterval(function () { say('v-makemsg', '영상을 만들고 있습니다 · ' + Math.round((Date.now() - t0) / 1000) + '초 지남 · 이 화면을 닫지 말아 주세요'); }, 1000);
+  call('video_make', { prompt: $('v-ptext').value, photos: vPhotos(), by: S.who }).then(function (d) {
+    vQuota({ used: d.used, max: d.max, usdEach: d.usd }); vShow(d.id, 'data:' + d.video.mediaType + ';base64,' + d.video.data);
+    say('v-makemsg', '만들었습니다 · ' + Math.round((Date.now() - t0) / 1000) + '초 · 드라이브 보관 폴더에 넣었습니다'); beep('done');
+  }).catch(function (e) { say('v-makemsg', e.message, true); beep('warn'); }).then(function () { clearInterval(tick); b.disabled = false; });
+};
+$('v-put').onclick = function () { $('v-file').click(); };
+$('v-file').onchange = function () {
+  var f = this.files[0]; this.value = ''; if (!f) return;
+  if (f.size > 30 * 1024 * 1024) return say('v-putmsg', '영상이 너무 큽니다. 30MB까지 넣을 수 있습니다.', true);
+  say('v-putmsg', '영상을 보관 폴더에 넣는 중입니다.'); var r = new FileReader();
+  r.onload = function () {
+    var data = String(r.result), type = /quicktime/.test(f.type) ? 'video/quicktime' : 'video/mp4';
+    call('video_put', { data: data.split(',')[1], mediaType: type, by: S.who, note: f.name }).then(function (d) { vShow(d.id, data); $('v-step2').hidden = true; say('v-putmsg', '넣었습니다 · ' + d.id); beep('done'); })
+      .catch(function (e) { say('v-putmsg', e.message, true); beep('warn'); });
+  };
+  r.onerror = function () { say('v-putmsg', '영상 파일을 읽지 못했습니다.', true); }; r.readAsDataURL(f);
+};
+$('v-write').onclick = function () {
+  var b = this, story = $('v-story').value.trim() || $('v-sum').textContent;
+  if (!story) return say('v-sendmsg', '왼쪽에 어떤 영상인지 적어 주세요.', true);
+  b.disabled = true; say('v-sendmsg', '글을 쓰고 있습니다.');
+  call('make_write', { photos: [], seen: [], memo: '영상에 붙일 글이다. 영상 내용: ' + story, feedback: '' }).then(function (w) {
+    $('v-ig').value = w.candidates[0].ig; $('v-x').value = w.candidates[0].x; say('v-sendmsg', '써 두었습니다. 읽어 보고 고쳐 주세요.'); beep();
+  }).catch(function (e) { say('v-sendmsg', e.message, true); }).then(function () { b.disabled = false; });
+};
+function vSend(confirmed) {
+  var b = $('v-send'), targets = connected().map(function (q) { return q.sns; }); b.disabled = true; say('v-sendmsg', '기록에 넣고 올리는 중입니다. 영상은 1~3분 걸립니다.');
+  call('video_post', { videoId: V.id, ig: $('v-ig').value, x: $('v-x').value, targets: targets, by: S.who, product: $('v-prod').checked, confirmed: confirmed, aiLabel: $('v-ai').checked })
+    .then(function (r) { return call('post_publish', { id: r.id, by: S.who }); })
+    .then(function (r) { say('v-sendmsg', r.results.map(function (o) { return o.name + (o.ok ? ' 올라감' : ' 실패: ' + o.error); }).join(' · '), r.status !== '발행됨'); toast(r.status === '발행됨' ? '올렸습니다' : '일부가 올라가지 않았습니다'); beep(r.status === '발행됨' ? 'done' : 'warn'); loadPosts(); })
+    .catch(function (e) { say('v-sendmsg', e.message, true); beep('warn'); loadPosts(); }).then(function () { b.disabled = false; });
+}
+$('v-send').onclick = function () {
+  if (!V.id) return;
+  if (!connected().length) return say('v-sendmsg', '연결된 SNS가 없습니다.', true);
+  if (!$('v-prod').checked) return vSend(false);
+  beep('warn');
+  var d = openDlg('<div><h3>해당 영상과 글이 담배사업법 위반 소지가 있습니다</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">정말 올리시겠습니까?</div></div>' +
+    '<ul class="why"><li><b>잡힌 내용</b> · 영상 속 제품</li><li>4월 24일 이후 생산분은 광고 제한 대상입니다</li><li>누가 언제 올렸는지 기록에 남습니다</li></ul>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big line press fade" type="button" id="vyes" style="flex:1 1 140px">올리기</button></div>', '올리기 전 확인', true);
+  d.querySelector('#vyes').onclick = function () { closeDlg(); vSend(true); };
 };
 
 /* ── 본인이 쓴 글 넣기 · 지난 게시글 읽어 오기 ── */
