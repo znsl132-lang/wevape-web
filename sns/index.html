@@ -62,6 +62,8 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;padding-bott
 .right{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .drop{width:100%;min-height:148px;border-radius:16px;background:var(--bg);border:1.5px dashed #B8BFCB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .drop.over{background:#E7EBF1;border-color:var(--ink)}
+.vbarw{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--bg)}
+.vbarw i{display:block}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .libgrid>.empty{grid-column:1/-1}
@@ -273,6 +275,14 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     <div class="say" id="topicmsg" role="status"></div>
     <div id="topics" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+      <div><h2>주제 제안</h2><div class="small" style="margin-top:4px" id="idealine">오늘 날짜와 요즘 검색어를 참고한 일상 소재입니다. 매일 새벽에 새로 받습니다</div></div>
+      <button class="pill line press fade" id="ideamake" type="button">지금 새로 받기</button>
+    </div>
+    <div class="say" id="ideamsg" role="status"></div>
+    <div id="ideas" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
   <div style="display:flex;flex-direction:column;gap:12px"><h2>최근 글</h2><div id="posts" style="display:flex;flex-direction:column;gap:12px"><div class="empty">기록을 불러오는 중입니다</div></div></div>
 </section>
 
@@ -457,8 +467,10 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 
 <!-- 통계 -->
 <section id="p-stats" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
-  <h1>통계</h1>
-  <div class="empty"><b>아직 모인 숫자가 없습니다</b>이 콘솔로 글을 올리기 시작하면 조회·좋아요·댓글·공유가 글별로 쌓입니다. 발행 기능 다음 단계에서 열립니다.</div>
+  <div class="head"><div><h1>통계</h1><div class="lead" id="st-month">이번 달 숫자입니다</div></div><button class="pill soft press fade" id="st-reload" type="button">다시 불러오기</button></div>
+  <div class="grid3" id="st-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="empty">불러오는 중입니다</div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>집행관 판정</h2><div id="st-bar"><div class="small">아직 판정 기록이 없습니다</div></div></div>
+  <div class="small">조회·좋아요 같은 반응 숫자는 실제 발행을 시작한 뒤에 붙입니다.</div>
 </section>
 
 <!-- 연결된 SNS -->
@@ -525,7 +537,7 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo(); loadShop(); loadLib();
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo(); loadShop(); loadLib(); loadIdeas(); loadStats();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
@@ -548,6 +560,8 @@ function go(tab) {
   var navTab = tab === 'shop' ? 'lib' : tab;                 /* 매장 사진은 보관함 안의 화면이다 */
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.setAttribute('aria-current', b.dataset.tab === navTab ? 'page' : 'false'); });
   $('navind').style.transform = 'translateY(' + (TABS.indexOf(navTab) * 48) + 'px)';
+  if (tab === 'stats') loadStats();
+  if (tab === 'lib') loadLib();
   window.scrollTo(0, 0);
 }
 document.addEventListener('click', function (ev) {
@@ -636,6 +650,43 @@ function topicEdit(t) {
     call('topic_set', { topic: t.topic, newTopic: d.querySelector('#te-topic').value.trim(), memo: d.querySelector('#te-memo').value.trim(), by: S.who })
       .then(function (x) { closeDlg(); renderTopics(x); say('topicmsg', '주제를 고쳤습니다.'); beep(); }).catch(function (e) { var m = d.querySelector('#te-msg'); m.textContent = e.message; m.className = 'say bad'; });
   };
+}
+/* ── 주제 제안: 서버가 매일 새벽 일상 소재를 뽑아 둔다. 골라서 줄 세우거나 바로 만든다 ── */
+function renderIdeas(d) {
+  var box = $('ideas'); box.innerHTML = '';
+  if (!d.ideas.length) { box.appendChild(el('div', { class: 'small' }, '아직 받은 제안이 없습니다. 「지금 새로 받기」를 누르면 여섯 개쯤 나옵니다.')); return; }
+  $('idealine').textContent = '오늘 날짜와 요즘 검색어를 참고한 일상 소재 ' + d.ideas.length + '개 · ' + (d.ideas[0].at || '') + ' 기준';
+  d.ideas.forEach(function (x) {
+    var row = el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--bg);font-size:14px' },
+      '<div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:2px"><b>' + esc(x.topic) + '</b><span class="small">' + esc(x.memo || '') + '</span><span class="small" style="color:var(--mute)">' + esc(x.why || '') + '</span></div>' +
+      '<button class="pill dark press fade" type="button" data-a="now" style="height:36px;font-size:13px">지금 만들기</button><button class="pill line press fade" type="button" data-a="queue" style="height:36px;font-size:13px">줄 세우기</button>');
+    row.querySelector('[data-a=now]').onclick = function () { call('idea_use', { id: x.id, queue: false, by: S.who }).then(renderIdeas).catch(function () {}); topicNow(x.topic, [x.memo, x.image ? '그릴 장면: ' + x.image : ''].filter(Boolean).join('\n')); };
+    row.querySelector('[data-a=queue]').onclick = function () { call('idea_use', { id: x.id, queue: true, by: S.who }).then(function (r) { renderIdeas(r); renderTopics(r.topics); say('ideamsg', '주제 줄에 올렸습니다.'); beep(); }).catch(function (e) { say('ideamsg', e.message, true); }); };
+    box.appendChild(row);
+  });
+}
+function loadIdeas() { return call('idea_list').then(renderIdeas).catch(function () {}); }
+$('ideamake').onclick = function () {
+  var b = this; b.disabled = true; say('ideamsg', '요즘 검색어와 날짜를 보고 주제를 고르는 중입니다. 20초쯤 걸립니다.');
+  call('idea_make').then(function (d) { renderIdeas(d); say('ideamsg', '새 제안 ' + d.ideas.length + '개를 받았습니다.'); beep('done'); }).catch(function (e) { say('ideamsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+/* ── 통계: 이번 달 핵심 숫자만 ── */
+$('st-reload').onclick = function () { loadStats(); };
+function loadStats() {
+  return call('stats').then(function (d) {
+    var v = d.verdicts, rate = v.total ? Math.round(v.pass / v.total * 100) : 0, card = function (k, big, sub) { return '<div class="card stat"><span class="k">' + k + '</span><b>' + big + '</b><span>' + sub + '</span></div>'; };
+    $('st-month').textContent = d.month.replace('-', '년 ') + '월 · 이번 달 숫자입니다';
+    $('st-grid').innerHTML =
+      card('만든 글', d.posts.made + '건', '그 가운데 서버가 자동으로 만든 글 ' + d.posts.auto + '건') +
+      card('올린 글', d.posts.published + '건', '발행 대기 ' + d.posts.waiting + '건 · 제품 글 ' + d.posts.product + '건') +
+      card('집행관 통과율', v.total ? rate + '%' : '—', v.total ? '통과 ' + v.pass + ' · 보류 ' + v.hold + ' · 반려 ' + v.reject : '아직 판정 기록이 없습니다') +
+      card('만든 이미지', d.media.images + '장', '실제 매장 배경과 AI 표시 문구 포함') +
+      card('만든 영상', d.media.videos + ' / ' + d.media.videoMax + '편', '이번 달 상한 ' + d.media.videoMax + '편') +
+      card('이미지·영상 요금', '약 ' + d.media.usd + '달러', '글 쓰기 요금은 따로 듭니다 (글 한 편 0.1~0.2달러)') +
+      card('대기 중인 주제', d.topics.waiting + '건', '받아 둔 주제 제안 ' + d.topics.ideas + '개');
+    var bar = v.total ? '<div class="vbarw" role="img" aria-label="통과 ' + v.pass + ', 보류 ' + v.hold + ', 반려 ' + v.reject + '"><i style="flex:' + v.pass + ';background:#1F9D55"></i><i style="flex:' + v.hold + ';background:#D9A400"></i><i style="flex:' + v.reject + ';background:#D64545"></i></div><div class="small">초록 통과 · 노랑 보류 · 빨강 반려</div>' : '';
+    $('st-bar').innerHTML = bar;
+  }).catch(function (e) { $('st-grid').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
 }
 function setAuto(on) {
   $('autosw').disabled = true;
@@ -923,7 +974,9 @@ function verdict(d, c) {
   else if (d.product) { v = '보류'; why = '제품 글은 사람이 확인하고 올립니다'; }
   else if (low) { v = '보류'; why = '점수가 기준(' + d.minScore + '점)에 못 미칩니다'; }
   else { v = '통과'; why = '점수 ' + c.score + '점, 걸린 표현 없음'; }
-  return note(v === '통과' ? 'ok' : v === '반려' ? 'bad' : 'warn', '<b>집행관 장머운 · ' + v + '</b> — ' + esc(why) + (c.weak && why.indexOf(c.weak) < 0 ? ' · ' + esc(c.weak) : ''));
+  var full = why + (c.weak && why.indexOf(c.weak) < 0 ? ' · ' + c.weak : ''), head = full.split(' — ')[0], rest = full.slice(head.length).replace(/^ — /, '');
+  if (!rest && head.length > 70) { rest = head; head = head.slice(0, 60) + '…'; }
+  return note(v === '통과' ? 'ok' : v === '반려' ? 'bad' : 'warn', '<b>집행관 장머운 · ' + v + '</b> — ' + esc(head) + (rest ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;font-size:13px">자세히 보기</summary><div style="margin-top:4px;white-space:pre-wrap">' + esc(rest.replace(/ \/ /g, '\n').replace(/ · /g, '\n')) + '</div></details>' : ''));
 }
 function note(kind, text) {
   var icon = kind === 'ok' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 9v4M12 16.5v.5"/><path d="M10.3 4.2L2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>';
