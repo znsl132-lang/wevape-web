@@ -310,7 +310,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
         <div class="seg" id="mode" aria-label="만들 것 고르기"><button class="pill dark press fade" type="button" data-mode="post" aria-pressed="true">사진·이미지 글</button><button class="pill line press fade" type="button" data-mode="notice" aria-pressed="false">안내문(POP)</button></div>
         <label class="f" for="one"><span id="onelabel">무엇을 올릴까요</span><textarea id="one" maxlength="1500" style="min-height:140px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="한 번에 적어 주세요. 예: 기기 세척을 무료로 해 드린다는 걸 알리고 싶어. 직원이 손님 기기를 세척해 주는 모습으로"></textarea></label>
         <div id="noticebox" hidden style="display:flex;flex-direction:column;gap:14px">
-          <label class="f" for="n-sub">안내문 종류<select id="n-sub"><option>영업 안내</option><option>제품</option><option>기타</option></select></label>
+          <label class="f" for="n-sub">안내문 종류<select id="n-sub"><option value="자동">내용 보고 자동으로</option><option>영업 안내</option><option>제품</option><option>기타</option></select></label>
           <div id="n-prodrow" hidden style="display:flex;flex-direction:column;gap:8px"><div class="small" style="font-weight:700;color:var(--ink)">함께 보여 줄 제품 · 3개까지</div><div id="n-prods" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
           <div class="small" id="n-info">설정에 넣어 둔 POP 예시를 보고 말투와 배치를 맞춥니다.</div>
           <button class="big press fade" id="n-go" type="button">안내문 만들기</button>
@@ -486,7 +486,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   </div>
   <div id="s-list" style="display:flex;flex-direction:column;gap:16px"></div>
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
-    <div><h2>기본 로고</h2><div class="small" style="margin-top:4px">안내문을 만들 때 다시 그리지 않고, 넣어 둔 파일을 그대로 얹습니다. 가장 나중에 넣은 로고를 씁니다. 바탕이 투명한 PNG가 가장 좋습니다.</div></div>
+    <div><h2>기본 로고</h2><div class="small" style="margin-top:4px">안내문을 만들 때 다시 그리지 않고, 넣어 둔 파일을 맨 아래 검정 띠에 그대로 얹습니다. 이름에 「흰」이 들어간 로고를 먼저 쓰고, 없으면 가장 나중에 넣은 로고를 씁니다. 바탕이 투명한 PNG가 가장 좋습니다.</div></div>
     <button class="pill line press fade" id="a-logo-add" type="button" style="align-self:flex-start">로고 넣기</button>
     <input id="a-logo-files" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div class="shopgrid" id="a-logo-list" style="margin-top:0"></div>
@@ -940,6 +940,9 @@ function oneGo() {
   if (!text && !S.photos.length) return say('onemsg', '무엇을 올릴지 적거나 사진을 넣어 주세요.', true);
   if (S.busy) return;
   if (S.photos.length) { $('memo').value = text; $('memo').oninput(); say('onemsg', '넣은 사진으로 글을 씁니다.'); return make(); }
+  if (/POP|팝업물|포스터|안내문|공지문|홍보물|전단/i.test(text)) {      /* POP를 만들어 달라는 말이면 안내문 만들기로 넘긴다 */
+    setMode('notice'); $('n-sub').value = '자동'; S.nprods = []; renderNoticeBox(); say('onemsg', ''); return noticeGo();
+  }
   making(true); say('onemsg', '적어 주신 내용을 그릴 장면과 글 내용으로 나누고 있습니다.');
   call('make_split', { text: text }).catch(function () { return { image: text.slice(0, 300), memo: text.slice(0, 1000) }; }).then(function (d) {   /* 나누기가 안 되면 적은 내용을 그대로 쓴다 */
     $('imgtopic').value = d.image; $('memo').value = d.memo; $('memo').oninput();
@@ -1245,8 +1248,8 @@ $('a-pop-files').onchange = function () { assetUpload(this, $('a-pop-add'), 'POP
 /* ── 안내문(POP) 만들기: 예시를 본떠 문구와 그림을 만들고, 로고 원본을 위쪽 빈 자리에 그대로 얹는다 ── */
 S.nprods = [];
 function renderNoticeBox() {
-  var sub = $('n-sub').value, pops = AS.items.filter(function (x) { return x.kind === 'POP 예시'; }), same = pops.filter(function (x) { return x.sub === sub; }), prods = AS.items.filter(function (x) { return x.kind === '제품 사진'; }), logo = AS.items.some(function (x) { return x.kind === '로고'; });
-  $('n-info').textContent = (same.length ? '「' + sub + '」 POP 예시 ' + same.length + '장을 보고 말투와 배치를 맞춥니다.' : pops.length ? '「' + sub + '」 예시가 없어 다른 종류 예시 ' + pops.length + '장을 참고합니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다. 설정에서 예시를 넣으면 그 모양을 따릅니다.') + (logo ? ' 로고는 넣어 둔 원본을 얹습니다.' : ' 넣어 둔 로고가 없어 로고 없이 만듭니다.');
+  var sub = $('n-sub').value, auto = sub === '자동', pops = AS.items.filter(function (x) { return x.kind === 'POP 예시'; }), same = pops.filter(function (x) { return x.sub === sub; }), prods = AS.items.filter(function (x) { return x.kind === '제품 사진'; }), logo = AS.items.some(function (x) { return x.kind === '로고'; });
+  $('n-info').textContent = (auto ? (pops.length ? '적은 내용을 보고 종류를 고른 뒤, 같은 종류 POP 예시를 보고 말투와 배치를 맞춥니다. 넣어 둔 제품 이름이 있으면 그 제품 사진을 씁니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다.') : same.length ? '「' + sub + '」 POP 예시 ' + same.length + '장을 보고 말투와 배치를 맞춥니다.' : pops.length ? '「' + sub + '」 예시가 없어 다른 종류 예시 ' + pops.length + '장을 참고합니다.' : '넣어 둔 POP 예시가 없어 기본 안내문 모양으로 만듭니다. 설정에서 예시를 넣으면 그 모양을 따릅니다.') + (logo ? ' 인스타그램 게시용 크기(1080×1350)로 만들고 맨 아래 검정 띠에 로고 원본을 얹습니다.' : ' 넣어 둔 로고가 없어 로고 없이 만듭니다.');
   S.nprods = S.nprods.filter(function (id) { return prods.some(function (x) { return x.id === id; }); });
   $('n-prodrow').hidden = !prods.length; var box = $('n-prods'); box.innerHTML = '';
   prods.forEach(function (x) {
@@ -1266,15 +1269,18 @@ function setMode(mode) {
 }
 $('mode').onclick = function (ev) { var b = ev.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
 function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('그림을 읽지 못했습니다')); }; i.src = src; }); }
-function stampLogo(photo, logo) {
-  if (!logo || !logo.data) return Promise.resolve(photo);
-  return Promise.all([loadImg('data:' + photo.mediaType + ';base64,' + photo.data), loadImg('data:' + logo.mediaType + ';base64,' + logo.data)]).then(function (im) {
-    var c = document.createElement('canvas'), g = c.getContext('2d'), w = im[0].width, h = im[0].height, band = h / 7;
-    c.width = w; c.height = h; g.drawImage(im[0], 0, 0);
-    var k = Math.min(w * 0.36 / im[1].width, band * 0.62 / im[1].height), lw = im[1].width * k, lh = im[1].height * k;
-    g.imageSmoothingQuality = 'high'; g.drawImage(im[1], (w - lw) / 2, (band - lh) / 2, lw, lh);
+/* 게시용 크기(1080×1350)로 맞추고, 맨 아래 1/9 띠를 검정으로 덮은 뒤 로고 원본을 가운데 얹는다 */
+function stampLogo(photo, logo, band) {
+  var W = 1080, H = 1350;
+  return Promise.all([loadImg('data:' + photo.mediaType + ';base64,' + photo.data), logo && logo.data ? loadImg('data:' + logo.mediaType + ';base64,' + logo.data) : Promise.resolve(null)]).then(function (im) {
+    var c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.max(W / im[0].width, H / im[0].height), dw = im[0].width * k, dh = im[0].height * k;
+    c.width = W; c.height = H; g.imageSmoothingQuality = 'high'; g.drawImage(im[0], (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (im[1]) {
+      var bh = Math.round(H / (band || 9)), s2 = Math.min(W * 0.34 / im[1].width, bh * 0.56 / im[1].height), lw = im[1].width * s2, lh = im[1].height * s2;
+      g.fillStyle = '#000'; g.fillRect(0, H - bh, W, bh); g.drawImage(im[1], (W - lw) / 2, H - bh + (bh - lh) / 2, lw, lh);
+    }
     return { mediaType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.92).split(',')[1] };
-  }).catch(function () { return photo; });                  /* 로고를 못 얹어도 안내문은 쓴다 */
+  }).catch(function () { return photo; });                  /* 크기를 못 맞춰도 안내문은 쓴다 */
 }
 function noticeGo() {
   var text = $('one').value.trim();
@@ -1283,10 +1289,10 @@ function noticeGo() {
   if (S.photos.length >= 6) return say('n-msg', '사진은 6장까지입니다. 안 쓰는 사진을 먼저 빼 주세요.', true);
   making(true); say('n-msg', '예시를 보고 문구를 쓰고 안내문을 그리고 있습니다. 1분쯤 걸립니다.');
   call('make_notice', { text: text, sub: $('n-sub').value, products: S.nprods, by: S.who }).then(function (r) {
-    return stampLogo(r.photo, r.logo).then(function (ph) {
+    return stampLogo(r.photo, r.logo, r.band).then(function (ph) {
       S.photos.unshift({ mediaType: ph.mediaType, data: ph.data, url: 'data:' + ph.mediaType + ';base64,' + ph.data, tag: '안내문', product: !!r.product, ai: true, imageId: r.imageId || '' });
       renderThumbs(); $('memo').value = [r.notice.headline].concat(r.notice.lines, r.memo ? [r.memo] : []).join('\n').slice(0, 1000); $('memo').oninput();
-      say('n-msg', '안내문을 만들었습니다 · 예시 ' + r.used.examples + '장 참고' + (r.used.products ? ' · 제품 사진 ' + r.used.products + '장' : '') + (r.logo ? ' · 로고 원본 얹음' : ' · 로고 없음') + '. 이어서 함께 올릴 글을 씁니다.');
+      say('n-msg', '「' + r.sub + '」 안내문을 만들었습니다 · 예시 ' + r.used.examples + '장 참고' + (r.used.products ? ' · 제품 사진 ' + r.used.products + '장' : '') + (r.logo ? ' · ' + (r.used.logoName || '로고') + ' 얹음' : ' · 로고 없음') + ' · 1080×1350' + '. 이어서 함께 올릴 글을 씁니다.');
       beep('done'); loadLib(); make();
     });
   }).catch(function (e) { making(false); say('n-msg', e.message, true); beep('warn'); });
