@@ -62,6 +62,14 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;padding-bott
 .right{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .drop{width:100%;min-height:148px;border-radius:16px;background:var(--bg);border:1.5px dashed #B8BFCB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .drop.over{background:#E7EBF1;border-color:var(--ink)}
+.rxc{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--bg)}
+.rxg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rxg span{display:flex;flex-direction:column;gap:2px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.rxg i{font-style:normal;font-size:11px;font-weight:600;color:var(--sub)}
+.rxrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.rxrow .tx{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rxrow .tx small{color:var(--mute);font-size:12px}
+.rxrow .nums{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
 .vbarw{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--bg)}
 .vbarw i{display:block}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
@@ -468,9 +476,19 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 <!-- 통계 -->
 <section id="p-stats" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
   <div class="head"><div><h1>통계</h1><div class="lead" id="st-month">이번 달 숫자입니다</div></div><button class="pill soft press fade" id="st-reload" type="button">다시 불러오기</button></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+      <div><h2>올린 글의 반응</h2><div class="small" style="margin-top:4px" id="rx-line">인스타그램과 X에 올라간 글의 조회·좋아요·댓글·공유입니다</div></div>
+      <button class="pill line press fade" id="rx-reload" type="button">지금 다시 읽기</button>
+    </div>
+    <div class="say" id="rx-msg" role="status"></div>
+    <div id="rx-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"></div>
+    <div id="rx-posts" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+  <h2 style="margin:0">만든 양</h2>
   <div class="grid3" id="st-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="empty">불러오는 중입니다</div></div>
   <div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>집행관 판정</h2><div id="st-bar"><div class="small">아직 판정 기록이 없습니다</div></div></div>
-  <div class="small">조회·좋아요 같은 반응 숫자는 실제 발행을 시작한 뒤에 붙입니다.</div>
+  <div class="small">반응 숫자는 매일 새벽 한 번 읽어 둡니다. 연결된 계정을 바꾸면 그 계정 기준으로 다시 쌓입니다.</div>
 </section>
 
 <!-- 연결된 SNS -->
@@ -560,7 +578,7 @@ function go(tab) {
   var navTab = tab === 'shop' ? 'lib' : tab;                 /* 매장 사진은 보관함 안의 화면이다 */
   [].forEach.call(document.querySelectorAll('#nav button'), function (b) { b.setAttribute('aria-current', b.dataset.tab === navTab ? 'page' : 'false'); });
   $('navind').style.transform = 'translateY(' + (TABS.indexOf(navTab) * 48) + 'px)';
-  if (tab === 'stats') loadStats();
+  if (tab === 'stats') { loadStats(); loadReact(); }
   if (tab === 'lib') loadLib();
   window.scrollTo(0, 0);
 }
@@ -671,7 +689,32 @@ $('ideamake').onclick = function () {
   call('idea_make').then(function (d) { renderIdeas(d); say('ideamsg', '새 제안 ' + d.ideas.length + '개를 받았습니다.'); beep('done'); }).catch(function (e) { say('ideamsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
 };
 /* ── 통계: 이번 달 핵심 숫자만 ── */
-$('st-reload').onclick = function () { loadStats(); };
+$('st-reload').onclick = function () { loadStats(); loadReact(); };
+/* ── 반응: 플랫폼별 합계와 글별 표 (반응이 많은 순) ── */
+function n0(v) { return v === null || v === undefined ? '—' : Number(v).toLocaleString(); }
+function renderReact(d) {
+  var one = function (name, m) {
+    if (!m.posts) return '<div class="rxc"><b>' + name + '</b><div class="small">최근 ' + d.days + '일 동안 올라간 글이 없거나 아직 읽지 않았습니다</div></div>';
+    return '<div class="rxc"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>' + name + '</b><span class="small">글 ' + m.posts + '건 · 글당 반응 ' + m.perPost + '</span></div>' +
+      '<div class="rxg"><span><i>조회</i>' + n0(m.views) + '</span><span><i>좋아요</i>' + n0(m.likes) + '</span><span><i>댓글</i>' + n0(m.comments) + '</span><span><i>공유</i>' + n0(m.shares) + '</span><span><i>저장</i>' + n0(m.saved) + '</span></div></div>';
+  };
+  $('rx-line').textContent = '최근 ' + d.days + '일 · 인스타그램과 X에 올라간 글의 조회·좋아요·댓글·공유' + (d.readAt ? ' · ' + d.readAt + ' 기준' : '');
+  $('rx-cards').innerHTML = one('인스타그램', d.ig) + one('X', d.x);
+  var box = $('rx-posts'); box.innerHTML = '';
+  if (d.posts.length) box.appendChild(el('div', { class: 'small', style: 'font-weight:700;color:var(--ink);margin-top:4px' }, '글별 반응 · 많은 순'));
+  d.posts.slice(0, 15).forEach(function (p) {
+    box.appendChild(el('div', { class: 'rxrow' },
+      '<span class="pill soft" style="height:26px;font-size:11px;padding:0 9px;flex:none">' + esc(p.sns) + '</span><span class="tx">' + esc(p.text || '(글 없음)') + '<small>' + esc(p.at) + '</small></span>' +
+      '<span class="nums">조회 ' + n0(p.views) + ' · 좋아요 ' + n0(p.likes) + ' · 댓글 ' + n0(p.comments) + ' · 공유 ' + n0(p.shares) + '</span>' +
+      (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener" style="color:var(--ink);font-weight:700;font-size:13px;flex:none">글 보기</a>' : '')));
+  });
+}
+function loadReact() { return call('react_list').then(renderReact).catch(function (e) { $('rx-cards').innerHTML = ''; say('rx-msg', e.message, true); }); }
+$('rx-reload').onclick = function () {
+  var b = this; b.disabled = true; say('rx-msg', '인스타그램과 X에서 숫자를 읽는 중입니다. 20~40초 걸립니다.');
+  call('react_refresh', { by: S.who }).then(function (d) { renderReact(d); say('rx-msg', '인스타그램 ' + d.read.ig + '건, X ' + d.read.x + '건을 읽었습니다.' + (d.errors.length ? ' 읽지 못한 곳: ' + d.errors.join(' / ') : ''), d.errors.length > 0); beep(d.errors.length ? 'warn' : 'done'); })
+    .catch(function (e) { say('rx-msg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
 function loadStats() {
   return call('stats').then(function (d) {
     var v = d.verdicts, rate = v.total ? Math.round(v.pass / v.total * 100) : 0, card = function (k, big, sub) { return '<div class="card stat"><span class="k">' + k + '</span><b>' + big + '</b><span>' + sub + '</span></div>'; };
