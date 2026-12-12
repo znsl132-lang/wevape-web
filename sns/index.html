@@ -196,6 +196,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     <div class="step" id="bootstep" role="status">서버 연결을 확인하고 있습니다</div>
   </div>
   <form class="gate" id="gate" hidden autocomplete="off">
+    <label class="f" for="who">이름<input id="who" type="text" maxlength="20" autocomplete="off"></label>
     <label class="f" for="code">접속 코드<input id="code" type="password" autocomplete="off"></label>
     <button class="big press fade" type="submit">들어가기</button>
     <div class="say" id="gatemsg" role="status"></div>
@@ -224,10 +225,10 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   </div>
   <div class="grid3">
     <div class="card stat"><span class="k">연결된 SNS</span><b id="h-conn">0곳</b><span id="h-connsub"></span></div>
-    <div class="card stat"><span class="k">직접 볼 글</span><b>—</b><span>발행 기능이 열리면 표시됩니다</span></div>
+    <div class="card stat"><span class="k">발행 대기</span><b id="h-wait">—</b><span id="h-waitsub">기록을 불러오는 중입니다</span></div>
     <div class="card stat"><span class="k">자동 발행 예정</span><b>—</b><span>발행 기능이 열리면 표시됩니다</span></div>
   </div>
-  <div class="empty"><b>아직 이 콘솔로 올린 글이 없습니다</b>「새 글 만들기」에서 사진을 넣으면 글이 바로 나옵니다. 올리기와 반응 숫자는 다음 단계에서 열립니다.</div>
+  <div style="display:flex;flex-direction:column;gap:12px"><h2>최근 글</h2><div id="posts" style="display:flex;flex-direction:column;gap:12px"><div class="empty">기록을 불러오는 중입니다</div></div></div>
 </section>
 
 <!-- 만들기 -->
@@ -340,7 +341,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 var API = 'https://script.google.com/macros/s/AKfycbwTZJfhjnUOq4BaokmmMZ_d-XrDRUPYqJd0zOaskXe4WObqy1s49JpONhKe21VpdVhn/exec';
 var KINDS = ['안내', '정보형', '질문형', '현장형', '제품'];
 var SNS_ICON = { ig: 'IG', x: 'X' };
-var S = { code: '', conns: [], tab: 'home', photos: [], result: null, cand: 0, on: {}, busy: false, spent: 0, priced: true, memoUsed: '', seen: [] };
+var S = { who: '', posts: [], code: '', conns: [], tab: 'home', photos: [], result: null, cand: 0, on: {}, busy: false, spent: 0, priced: true, memoUsed: '', seen: [] };
 function $(id) { return document.getElementById(id); }
 function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -377,7 +378,7 @@ function toast(text) { var t = el('div', { class: 'toast', role: 'status' }); t.
 function bootStep(text, ratio) { $('bootstep').textContent = text; $('bootfill').style.transform = 'scaleX(' + ratio + ')'; }
 function askCode(msg) {
   $('bootbox').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg || ''; $('gatemsg').className = 'say' + (msg ? ' bad' : '');
-  $('boot').classList.remove('out'); setTimeout(function () { $('code').focus(); }, 50);
+  $('boot').classList.remove('out'); setTimeout(function () { ($('who').value ? $('code') : $('who')).focus(); }, 50);
 }
 function enter() {
   $('gate').hidden = true; $('bootbox').hidden = false; bootStep('서버 연결을 확인하고 있습니다', 0.25);
@@ -387,14 +388,20 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab);
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
     S.code = ''; askCode(e.message);
   });
 }
-$('gate').onsubmit = function (ev) { ev.preventDefault(); S.code = $('code').value; $('code').value = ''; if (!S.code) return askCode('접속 코드를 넣어 주세요.'); enter(); };
+$('gate').onsubmit = function (ev) {
+  ev.preventDefault(); S.who = $('who').value.trim(); S.code = $('code').value; $('code').value = '';
+  if (!S.who) return askCode('이름을 넣어 주세요. 누가 올렸는지 기록에 남습니다.');
+  if (!S.code) return askCode('접속 코드를 넣어 주세요.');
+  try { localStorage.setItem('wv_sns_who', S.who); } catch (e) {}
+  enter();
+};
 
 /* ── 화면 이동 ── */
 var TABS = ['home', 'make', 'stats', 'conn'];
@@ -417,6 +424,32 @@ function renderHome() {
   $('homeline').textContent = bad.length ? bad.map(function (c) { return c.name; }).join(', ') + ' 연결을 다시 해 주세요' : ok.length ? '글을 만들 준비가 됐습니다' : 'SNS를 먼저 연결해 주세요';
   $('h-conn').textContent = ok.length + '곳';
   $('h-connsub').innerHTML = bad.length ? '<span style="color:var(--bad);font-weight:700">다시 연결할 곳 ' + bad.length + '곳</span>' : ok.length ? '<i class="dotok"></i><span style="color:var(--ok);font-weight:700">모두 정상</span>' : '연결된 곳이 없습니다';
+}
+
+/* ── 최근 글(기록 시트) ── */
+function loadPosts() {
+  return call('post_list').then(function (list) { S.posts = list; renderPosts(); }).catch(function (e) {
+    $('h-wait').textContent = '—'; $('h-waitsub').textContent = '기록을 불러오지 못했습니다';
+    $('posts').innerHTML = '<div class="empty"><b>기록을 불러오지 못했습니다</b>' + esc(e.message) + '</div>';
+  });
+}
+function renderPosts() {
+  var wait = S.posts.filter(function (p) { return p.status === '발행 대기'; });
+  $('h-wait').textContent = wait.length + '건'; $('h-waitsub').textContent = wait.length ? '아직 올라가지 않은 글입니다' : '대기 중인 글이 없습니다';
+  var box = $('posts'); box.innerHTML = '';
+  if (!S.posts.length) { box.innerHTML = '<div class="empty"><b>아직 저장된 글이 없습니다</b>「새 글 만들기」에서 글을 만들고 「올리기」를 누르면 여기에 쌓입니다.</div>'; return; }
+  S.posts.forEach(function (p) {
+    var first = String(p.ig || p.x || '').split('\n').filter(function (l) { return l.trim() && !/^안녕하세요/.test(l); })[0] || String(p.ig || p.x || '').split('\n')[0];
+    var row = el('div', { class: 'card', style: 'padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
+      '<div style="width:64px;height:64px;border-radius:14px;background:#E4E8EE;flex:none;display:grid;place-items:center;font-size:12px;color:var(--mute)">' + esc(p.product ? '제품' : p.kind || '글') + '</div>' +
+      '<div style="flex:1;min-width:180px"><div style="font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(first) + '</div>' +
+      '<div class="small" style="margin-top:4px">' + esc(p.at) + ' · ' + esc(p.targets) + ' · ' + esc(p.by) + '</div></div>' +
+      '<span class="pill ' + (p.status === '발행 대기' ? 'dark' : 'soft') + '" style="height:32px;font-size:12px;padding:0 12px">' + esc(p.status) + '</span>' +
+      (p.status === '발행 대기' ? '<button class="pill soft press fade" type="button">빼기</button>' : ''));
+    var b = row.querySelector('button');
+    if (b) b.onclick = function () { b.disabled = true; call('post_cancel', { id: p.id, by: S.who }).then(function () { toast('발행 대기에서 뺐습니다'); return loadPosts(); }).catch(function (e) { toast(e.message); b.disabled = false; }); };
+    box.appendChild(row);
+  });
 }
 
 /* ── 연결된 SNS ── */
@@ -617,13 +650,21 @@ function showResult() {
   $('kindline').textContent = d.kind + '으로 썼습니다';
   $('b-cand').textContent = '다른 글 보기 ' + (S.cand + 1) + ' / ' + d.candidates.length;
   $('ig-text').value = c.ig || ''; $('x-text').value = c.x || ''; counts();
-  var n = '';
+  var n = verdict(d, c);
   if (d.product) n += note('warn', '제품이 보이는 글입니다. 자동 발행은 하지 않고, 올릴 때 확인 창이 뜹니다.');
   if (c.flags && c.flags.length) n += note('bad', '자동 점검에 걸린 표현이 있습니다: ' + c.flags.map(esc).join(', '));
-  else if (!d.product) n += c.score >= d.minScore ? note('ok', '자동 점검 통과') : note('warn', '기준 점수(' + d.minScore + '점)에 못 미칩니다. 올리기 전에 한 번 읽어 봐 주세요.');
   $('notes').innerHTML = n;
-  $('meta').textContent = (S.cand ? '대안 ' + S.cand : '1등 추천') + ' · ' + c.score + '점' + (c.weak ? ' · 채점 의견: ' + c.weak : '') + ' · ' + d.tries + '번 만에 완성' + (S.priced && S.spent ? ' · 이번 글 ' + S.spent.toFixed(3) + '달러' : '');
+  $('meta').textContent = (S.cand ? '대안 ' + S.cand : '1등 추천') + ' · ' + c.score + '점' + ' · ' + d.tries + '번 만에 완성' + (S.priced && S.spent ? ' · 이번 글 ' + S.spent.toFixed(3) + '달러' : '');
   barSay(''); renderChans();
+}
+/* 집행관 장머운: 채점 점수·규칙 검사·제품 여부를 모아 통과·보류·반려를 낸다. 자동 발행은 「통과」만 넘어간다 */
+function verdict(d, c) {
+  var law = (c.flags || []).length > 0, low = c.score < d.minScore, v, why;
+  if (law) { v = '반려'; why = '규칙 검사에 걸린 표현이 있습니다'; }
+  else if (d.product) { v = '보류'; why = '제품 글은 사람이 확인하고 올립니다'; }
+  else if (low) { v = '보류'; why = '점수가 기준(' + d.minScore + '점)에 못 미칩니다'; }
+  else { v = '통과'; why = '점수 ' + c.score + '점, 걸린 표현 없음'; }
+  return note(v === '통과' ? 'ok' : v === '반려' ? 'bad' : 'warn', '<b>집행관 장머운 · ' + v + '</b> — ' + esc(why) + (c.weak ? ' · ' + esc(c.weak) : ''));
 }
 function note(kind, text) {
   var icon = kind === 'ok' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 9v4M12 16.5v.5"/><path d="M10.3 4.2L2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>';
@@ -658,18 +699,28 @@ function copyText() {
   var t = parts.join('\n\n———\n\n');
   return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
 }
-function reallySend() {
-  /* 실제 발행(사진 보관, 예약, 기록)은 서버 다음 단계에서 붙는다. 지금은 글을 복사해 둔다 */
-  copyText().then(function (ok) {
-    barSay(ok ? '발행 연결은 준비 중입니다. 글을 복사해 두었습니다' : '발행 연결은 준비 중입니다');
-    toast(ok ? '글을 복사했습니다. 올리기는 다음 단계에서 열립니다' : '올리기는 다음 단계에서 열립니다');
-  });
+function reallySend(confirmed, caught) {
+  /* 사진을 보관하고 기록 시트에 넣은 다음, 고른 곳에 실제로 올린다 */
+  var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; });
+  busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다');
+  call('post_save', { ig: $('ig-text').value, x: $('x-text').value, kind: d.kind, memo: S.memoUsed, by: S.who, product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+    score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
+    .then(function (r) { barSay('기록에 넣었습니다. 지금 올리는 중입니다'); return call('post_publish', { id: r.id, by: S.who }); })
+    .then(function (r) {
+      var bad = r.results.filter(function (o) { return !o.ok; });
+      barSay(r.results.map(function (o) { return o.name + (o.ok ? ' 올라감' : ' 실패'); }).join(' · '), bad.length > 0);
+      $('notes').innerHTML = r.results.map(function (o) {
+        return note(o.ok ? 'ok' : 'bad', esc(o.name) + (o.ok ? ' 에 올라갔습니다' + (o.link ? ' · <a href="' + esc(o.link) + '" target="_blank" rel="noopener" style="color:inherit">올라간 글 보기</a>' : '') : ' 에 올리지 못했습니다: ' + esc(o.error)));
+      }).join('');
+      toast(r.status === '발행됨' ? '올렸습니다' : r.status === '일부 실패' ? '일부만 올라갔습니다' : '올리지 못했습니다'); beep(bad.length ? 'warn' : 'done'); loadPosts();
+    })
+    .catch(function (e) { barSay(e.message, true); beep('warn'); loadPosts(); }).then(function () { busy(false); });
 }
 $('send').onclick = function () {
   if (!S.result) return; var n = connected().filter(function (c) { return S.on[c.sns]; }).length; if (!n) return;
   var c = counts();
   if ((S.on.x && c.xOver) || (S.on.ig && c.igOver)) { barSay('글자 수나 해시태그 수를 먼저 맞춰 주세요', true); beep('warn'); return; }
-  if (!S.result.product) return reallySend();
+  if (!S.result.product) return reallySend(false, '');
   var caught = []; var np = S.photos.filter(function (p) { return p.product; }).length;
   if (np) caught.push('제품 사진 ' + np + '장'); if (S.result.candidates[S.cand].mentionsProduct) caught.push('글 안의 제품 이름'); if (!caught.length) caught.push('제품 글로 분류됨');
   beep('warn');
@@ -678,7 +729,7 @@ $('send').onclick = function () {
     '<div><h3>해당 사진과 글이 담배사업법 위반 소지가 있습니다</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">정말 올리시겠습니까?</div></div>' +
     '<ul class="why"><li><b>잡힌 내용</b> · ' + esc(caught.join(', ')) + '</li><li>4월 24일 이후 생산분은 광고 제한 대상입니다</li><li>누가 언제 올렸는지 기록에 남습니다</li></ul>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big line press fade" type="button" id="yes" style="flex:1 1 140px">올리기</button></div>', '올리기 전 확인', true);
-  d.querySelector('#yes').onclick = function () { closeDlg(); reallySend(); };
+  d.querySelector('#yes').onclick = function () { closeDlg(); reallySend(true, caught.join(', ')); };
 };
 
 /* ── 본인이 쓴 글 넣기 · 지난 게시글 읽어 오기 ── */
@@ -700,8 +751,8 @@ $('collect').onclick = function () {
 };
 
 /* ── 시작 ── */
-try { S.code = sessionStorage.getItem('wv_sns_code') || ''; } catch (e) {}
-if (S.code) enter(); else askCode('');
+try { S.code = sessionStorage.getItem('wv_sns_code') || ''; S.who = localStorage.getItem('wv_sns_who') || ''; $('who').value = S.who; } catch (e) {}
+if (S.code && S.who) enter(); else askCode('');
 </script>
 </body>
 </html>
