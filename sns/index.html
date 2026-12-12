@@ -226,6 +226,14 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 .bn .cau{font-size:12.5px;line-height:1.55;color:var(--bad);background:#FBEDEB;border-radius:10px;padding:8px 10px}
 .bn .acts2{display:flex;gap:8px;flex-wrap:wrap}
 .bn .acts2 .pill{height:44px;font-size:13px}
+.bn .ph{cursor:zoom-in}
+.bn .orig{font-size:13px;line-height:1.6;color:var(--sub);background:var(--bg);border-radius:10px;padding:8px 10px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dlg.wide{width:min(760px,100%)}
+.bnv{display:flex;flex-direction:column;gap:12px}
+.bnv .bigpic{width:100%;max-height:420px;border-radius:16px;background:var(--soft);display:grid;place-items:center;overflow:hidden;cursor:zoom-in;color:var(--mute);font-size:14px;font-weight:700}
+.bnv .bigpic img{max-width:100%;max-height:420px;object-fit:contain;display:block}
+.bnv .orig{font-size:14px;line-height:1.75;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px 14px;max-height:280px;overflow:auto}
+.bnv h4{margin:0;font-size:14px;font-weight:800}
 .kbar{display:grid;grid-template-columns:120px 1fr 56px;gap:10px;align-items:center;font-size:13px}
 .kbar i{display:block;height:10px;border-radius:5px;background:#D9DDE4}
 .kbar i.top{background:var(--yel)}
@@ -1726,7 +1734,7 @@ function renderBench() {
   var last = d.items[0], top = d.kinds[0], done = d.items.filter(function (x) { return x.kind; }).length;
   $('bn-kpi').innerHTML = statCard('쌓인 조사', d.total + '건', '정리 끝 ' + done + '건' + (d.left.length ? ' · 정리 전 ' + d.left.length + '건' : '')) +
     statCard('평소보다 반응 좋은 종류', top ? esc(top.kind) : '—', top ? '평소 대비 ' + top.ratio + '배 · ' + top.n + '건' : '정리된 조사가 쌓이면 나옵니다') +
-    statCard('마지막 조사', last ? esc(String(last.at).slice(5)) : '—', last ? '다시 모아도 이미 모은 글은 건너뜁니다' : '아직 조사하지 않았습니다');
+    statCard('마지막 조사', last ? esc(String(last.at).slice(5)) : '—', (d.since ? esc(d.since) + ' 이후 글만' + (d.old ? ' · 그 전 글 ' + d.old + '건 숨김' : '') + ' · ' : '') + '이미 모은 글은 건너뜁니다');
   var kb = $('bn-kinds'), mx = d.kinds.reduce(function (m, k) { return Math.max(m, k.ratio); }, 0);
   kb.hidden = !d.kinds.length;
   kb.innerHTML = '<div><h2>종류별 반응 · 평소 대비</h2><div class="small" style="margin-top:4px">대형 브랜드 게시물이 그 계정의 평소(최근 25개 가운데값)보다 몇 배 반응했는지의 평균입니다. 표본이 5건 아래인 종류는 참고만 하세요</div></div>' +
@@ -1743,23 +1751,44 @@ function bnCard(it) {
   var ph = '<span>' + esc(it.fmt || '글') + '</span>' + (it.fileId ? '<img loading="lazy" alt="" src="' + dThumb(it.fileId, 300) + '" onerror="this.remove()">' : it.img ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(it.img) + '" onerror="this.remove()">' : '');
   var nums = '<span>좋아요</span> ' + bnNum(it.likes) + ' <span>댓글</span> ' + bnNum(it.comments) + (it.shares != null ? ' <span>재게시</span> ' + bnNum(it.shares) : '') + (it.views != null ? ' <span>조회</span> ' + bnNum(it.views) : '') + (it.ratio && it.cat === '대형 브랜드' ? ' <span>평소 대비</span> ' + it.ratio + '배' : '');
   var c = el('div', { class: 'card bn' },
-    '<div class="top"><div class="ph">' + ph + '</div><div style="min-width:0;flex:1">' +
+    '<div class="top"><button class="ph press" type="button" data-a="view" aria-label="크게 보기">' + ph + '</button><div style="min-width:0;flex:1">' +
       '<div class="meta"><span class="chip">' + esc(it.sns) + '</span> ' + esc(it.account) + ' · ' + esc(it.fmt) + (it.postedAt ? ' · ' + esc(String(it.postedAt).slice(0, 10)) : '') + tag + '</div>' +
       '<div class="ttl">' + (pend ? esc(String(it.text || '').slice(0, 60) || '(본문 없음)') : esc(it.topic)) + '</div>' +
       '<div class="nums">' + nums + '</div></div></div>' +
+    (it.text ? '<div class="orig" role="button" tabindex="0" data-a="view2" title="눌러서 원문 전체 보기">' + esc(it.text) + '</div>' : '') +
     (pend ? '<div class="small">아직 정리 전입니다. 「지금 정리」를 누르면 그림과 글을 보고 무엇을 왜 올렸는지 적습니다.</div>' :
       '<dl><dt>종류</dt><dd><span class="chip k">' + esc(it.kind) + '</span></dd><dt>첫 장면 · 첫 줄</dt><dd>' + esc(it.hook) + '</dd><dt>반응 이유</dt><dd>' + esc(it.why) + '</dd><dt>우리 계정이라면</dt><dd>' + esc(it.adapt) + '</dd></dl>' +
       (it.caution ? '<div class="cau">주의 · ' + esc(it.caution) + '</div>' : '')) +
     '<div class="acts2">' + (pend ? '<button class="pill dark press fade" type="button" data-a="an">지금 정리</button>' :
       '<button class="pill dark press fade" type="button" data-a="use">이 구성으로 글 만들기</button><button class="pill line press fade" type="button" data-a="q">주제 줄에 올리기</button>') +
-      (/^https:\/\//.test(it.link) ? '<a class="pill line" href="' + esc(it.link) + '" target="_blank" rel="noopener" style="height:44px;font-size:13px;text-decoration:none;color:var(--ink)">원문 보기</a>' : '') +
+      '<button class="pill line press fade" type="button" data-a="view3">크게 보기 · 원문 전체</button>' +
       '<button class="pill soft press fade" type="button" data-a="drop">빼기</button></div>');
   var on = function (a, fn) { var b = c.querySelector('[data-a=' + a + ']'); if (b) b.onclick = function () { fn(b); }; };
   on('an', function (b) { b.disabled = true; say('bn-msg', '정리하는 중입니다.'); call('bench_analyze', { ids: [it.id] }).then(function () { say('bn-msg', '정리했습니다.'); return loadBench(); }).catch(function (e) { b.disabled = false; say('bn-msg', e.message, true); }); });
   on('use', function () { benchUse(it); });
+  on('view', function () { bnView(it); }); on('view2', function () { bnView(it); }); on('view3', function () { bnView(it); });
+  var o2 = c.querySelector('[data-a=view2]'); if (o2) o2.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); bnView(it); } };
   on('q', function (b) { b.disabled = true; call('bench_queue', { id: it.id, by: S.who }).then(function (d) { renderTopics(d); toast('주제 줄에 올렸습니다. 새벽 자동 만들기나 「지금 만들기」로 씁니다'); beep(); return loadBench(); }).catch(function (e) { b.disabled = false; say('bn-msg', e.message, true); beep('warn'); }); });
   on('drop', function (b) { b.disabled = true; call('bench_mark', { id: it.id, action: 'drop', by: S.who }).then(function () { toast('목록에서 뺐습니다'); return loadBench(); }).catch(function (e) { b.disabled = false; say('bn-msg', e.message, true); }); });
   return c;
+}
+/* 크게 보기: 가져온 그림을 크게, 원문 전체와 정리 내용을 함께 */
+function bnPic(it, w) { return it.fileId ? dThumb(it.fileId, w) : it.img || ''; }
+function bnView(it) {
+  var pic = bnPic(it, 1600), nums = '좋아요 ' + bnNum(it.likes) + ' · 댓글 ' + bnNum(it.comments) + (it.shares != null ? ' · 재게시 ' + bnNum(it.shares) : '') + (it.views != null ? ' · 조회 ' + bnNum(it.views) : '') + (it.ratio && it.cat === '대형 브랜드' ? ' · 평소 대비 ' + it.ratio + '배' : '');
+  var d = openDlg('<div class="bnv">' +
+    (pic ? '<button class="bigpic press" type="button" data-a="zoom" aria-label="그림 화면 가득 보기"><img alt="" referrerpolicy="no-referrer" src="' + esc(pic) + '" onerror="this.parentNode.textContent=\'그림을 불러오지 못했습니다\'"></button>' : '<div class="bigpic" style="height:120px;cursor:default">' + esc(it.fmt || '글') + ' · 그림 없음</div>') +
+    '<div class="small">' + esc(it.sns) + ' · ' + esc(it.account) + ' · ' + esc(it.fmt) + (it.postedAt ? ' · ' + esc(it.postedAt) : '') + ' · ' + esc(it.cat) + '</div>' +
+    '<h3>' + esc(it.topic || '아직 정리 전') + '</h3><div class="small" style="font-weight:700;color:var(--ink)">' + nums + '</div>' +
+    (it.kind ? '<dl style="margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.65"><dt style="font-size:12px;font-weight:800;color:var(--mute)">첫 장면 · 첫 줄</dt><dd style="margin:0">' + esc(it.hook) + '</dd><dt style="font-size:12px;font-weight:800;color:var(--mute)">반응 이유</dt><dd style="margin:0">' + esc(it.why) + '</dd><dt style="font-size:12px;font-weight:800;color:var(--mute)">우리 계정이라면</dt><dd style="margin:0">' + esc(it.adapt) + '</dd></dl>' : '') +
+    (it.caution ? '<div class="cau" style="font-size:13px;line-height:1.55;color:var(--bad);background:#FBEDEB;border-radius:10px;padding:8px 10px">주의 · ' + esc(it.caution) + '</div>' : '') +
+    '<h4>원문</h4><div class="orig">' + (esc(it.text) || '(본문 없음)') + '</div>' +
+    '<div class="small">원문은 참고용으로만 보관합니다. 글을 만들 때는 넘기지 않고, 위에 정리한 구성만 씁니다.</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (/^https:\/\//.test(it.link) ? '<a class="big line press" href="' + esc(it.link) + '" target="_blank" rel="noopener" style="flex:1 1 160px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)">원래 게시물 열기</a>' : '') +
+    '<button class="big press fade" type="button" data-first data-x style="flex:1 1 120px">닫기</button></div></div>', '조사 크게 보기');
+  d.classList.add('wide');
+  d.querySelector('[data-x]').onclick = closeDlg;
+  var z = d.querySelector('[data-a=zoom]'); if (z) z.onclick = function () { viewUrl(pic, it.account + ' · ' + (it.topic || '')); };
 }
 /* 이 구성으로 글 만들기: 원문이 아니라 정리된 구성 한 줄을 만들기 화면에 넣는다 */
 function benchUse(it) {
