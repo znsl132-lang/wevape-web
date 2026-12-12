@@ -62,12 +62,27 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;padding-bott
 .right{flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .drop{width:100%;min-height:148px;border-radius:16px;background:var(--bg);border:1.5px dashed #B8BFCB;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .drop.over{background:#E7EBF1;border-color:var(--ink)}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:12px}
+.shopitem{display:flex;flex-direction:column;gap:8px}
+.shopitem .ph{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#DDE2EA;cursor:zoom-in;padding:0;border:0}
+.shopitem .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.shopitem .row{display:flex;gap:6px;align-items:center}
+.shopitem .row select{flex:1 1 0;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:13px;background:#fff}
+.shopitem .row .pill{height:44px;padding:0 12px;font-size:13px;flex:none}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .thumb{aspect-ratio:1;border-radius:14px;background:#DDE2EA center/cover;position:relative}
 .thumb.prod{box-shadow:inset 0 0 0 2px #B88A00}
 .thumb .tag{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
 .thumb.prod .tag{color:var(--yel)}
-.thumb .x{position:absolute;right:-8px;top:-8px;width:44px;height:44px;display:grid;place-items:center}
+.thumb{cursor:zoom-in}
+.thumb .x{position:absolute;right:-10px;top:-10px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer}
+.bigphoto{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%;padding:16px;border-radius:24px;background:#fff;border:1px solid var(--hair);cursor:zoom-in}
+.bigphoto img{display:block;max-width:100%;max-height:70vh;border-radius:16px}
+.bigphoto span{font-size:13px;color:var(--sub);font-weight:600}
+.viewer{pointer-events:auto;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:100%;animation:popIn 260ms var(--ease) both}
+.viewer img{display:block;max-width:100%;max-height:calc(100vh - 130px);border-radius:16px;background:#fff}
+.viewer .vbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;color:#fff;font-size:13px;font-weight:700}
+.viewer .vbar .pill{background:#fff;text-decoration:none;color:var(--ink)}
 .thumb .x span{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tools .sp{flex:1}
@@ -212,6 +227,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     <button class="fade" data-tab="make"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>만들기</span></button>
     <button class="fade" data-tab="video"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>영상</span></button>
     <button class="fade" data-tab="stats"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>통계</span></button>
+    <button class="fade" data-tab="shop"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l1.5-5h13L20 10M4 10v9h16v-9M4 10h16M9 19v-5h6v5"/></svg><span>매장 사진</span></button>
     <button class="fade" data-tab="conn"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg><span>연결된 SNS</span></button>
   </nav>
   <div class="foot">We Vape — SNS 발행 콘솔<br>Copyright © 2026 Dae Woon Jang. All Rights Reserved.<br>내부 운영 자료 · 외부 공유를 금합니다</div>
@@ -257,9 +273,11 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
         </button>
         <input id="files" type="file" accept="image/*" multiple hidden>
         <div class="thumbs" id="thumbs" hidden></div>
-        <button class="pill line press fade" id="imgmake" type="button" style="justify-content:center">메모로 이미지 만들기</button>
+        <label class="f" for="imgtopic">이미지 설명 (AI로 이미지를 만들 때만)<textarea id="imgtopic" maxlength="300" style="min-height:84px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="예: 어르신 손님을 친절하게 응대하는 20대 후반 남자 직원, 매장 안"></textarea></label>
+        <label id="shopuse-row" hidden style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="shopuse" checked style="width:20px;height:20px">실제 매장을 배경으로 쓰기 (지점 무작위)</label>
+        <button class="pill line press fade" id="imgmake" type="button" style="justify-content:center">이 설명으로 이미지 만들기</button>
         <div class="say" id="imgmsg" role="status"></div>
-        <label class="f" for="memo">메모나 초안 (안 써도 됩니다)<textarea id="memo" maxlength="1000" style="min-height:132px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="한 줄 메모만 적어도 되고, 직접 쓴 초안을 통째로 넣어도 됩니다"></textarea><span id="memocount" style="font-weight:500;color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums">0 / 1,000</span></label>
+        <label class="f" for="memo">글 메모나 초안 (비워 두면 사진과 이미지 설명을 보고 씁니다)<textarea id="memo" maxlength="1000" style="min-height:132px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="한 줄 메모만 적어도 되고, 직접 쓴 초안을 통째로 넣어도 됩니다"></textarea><span id="memocount" style="font-weight:500;color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums">0 / 1,000</span></label>
         <button class="big press fade" id="go" type="button">글 만들기</button>
         <div class="say" id="makemsg" role="status"></div>
       </div>
@@ -279,6 +297,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     </div>
 
     <div class="right">
+      <button class="bigphoto press fade" id="r-photo" type="button" hidden aria-label="사진 크게 보기"><img id="r-photo-img" alt="넣은 사진"><span id="r-photo-cap"></span></button>
       <div class="empty" id="r-empty"><b>아직 만든 글이 없습니다</b>왼쪽에 사진이나 메모·초안을 넣고 「글 만들기」를 누르면 인스타그램과 X에 올라갈 모습이 여기에 나옵니다.</div>
 
       <div class="card prog" id="prog" hidden>
@@ -375,7 +394,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
             <label class="f" for="v-ig">인스타그램 글 (릴스)<textarea id="v-ig" style="min-height:170px"></textarea></label>
             <label class="f" for="v-x">X 글 (지금은 글만 올라갑니다)<textarea id="v-x" style="min-height:80px"></textarea></label>
             <button class="pill line press fade" id="v-write" type="button" style="justify-content:center">이야기로 글 써 주기</button>
-            <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="v-ai" checked style="width:20px;height:20px">「AI로 제작한 영상입니다.」 문구 붙이기</label>
+            <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="v-ai" checked style="width:20px;height:20px">글 맨 아래에 「* 본 컨텐츠는 AI로 제작한 영상 입니다.」 붙이기</label>
             <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="v-prod" style="width:20px;height:20px">제품이 나오는 영상입니다</label>
             <button class="big press fade" id="v-send" type="button">올리기</button>
             <div class="say" id="v-sendmsg" role="status"></div>
@@ -384,6 +403,22 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
       </div>
     </div>
   </div>
+</section>
+
+<!-- 매장 사진 -->
+<section id="p-shop" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
+  <div class="head"><div><h1>매장 사진</h1><div class="lead" id="s-lead">AI 이미지의 배경으로 쓸 실제 매장 사진을 모아 두는 곳입니다. 쓸 때는 지점 하나를 무작위로 골라 씁니다</div></div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+      <label class="f" for="s-branch" style="flex:1 1 160px">지점<select id="s-branch"></select></label>
+      <label class="f" for="s-kind" style="flex:1 1 120px">종류<select id="s-kind"><option>내부</option><option>외관</option></select></label>
+      <button class="big press fade" id="s-add" type="button" style="flex:1 1 180px">사진 넣기</button>
+    </div>
+    <input id="s-files" type="file" accept="image/*" multiple hidden>
+    <div class="small">손님 얼굴과 포스 화면이 안 나오게 찍은 사진을 넣어 주세요. 내부 사진만 배경으로 쓰고, 외관 사진은 보관만 합니다.</div>
+    <div class="say" id="s-msg" role="status"></div>
+  </div>
+  <div id="s-list" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
 
 <!-- 통계 -->
@@ -456,7 +491,7 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo();
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo(); loadShop();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
@@ -472,7 +507,7 @@ $('gate').onsubmit = function (ev) {
 };
 
 /* ── 화면 이동 ── */
-var TABS = ['home', 'make', 'video', 'stats', 'conn'];
+var TABS = ['home', 'make', 'video', 'shop', 'stats', 'conn'];
 function go(tab) {
   S.tab = tab;
   TABS.forEach(function (t) { var p = $('p-' + t); p.hidden = t !== tab; if (t === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
@@ -633,32 +668,55 @@ function addFiles(list) {
   if (!files.length) return;
   Promise.all(files.map(shrink)).then(function (ps) { S.photos = S.photos.concat(ps); renderThumbs(); }).catch(function (e) { say('makemsg', e.message, true); });
 }
+/* 사진을 화면 가득 크게 본다. 바깥이나 닫기를 누르거나 Esc 로 닫는다 */
+/* AI로 만든 이미지·영상이 들어간 글은 맨 아래에 표시 문구를 붙인다 (인스타그램·X 는 자동으로 붙여 주지 않는다) */
+var AI_IMG = '* 본 컨텐츠는 AI로 제작한 이미지 입니다.', AI_VID = '* 본 컨텐츠는 AI로 제작한 영상 입니다.';
+function hasAiPhoto() { return S.photos.some(function (p) { return p.ai; }); }
+function aiMark(text, on, line) { text = String(text || '').replace(/\s+$/, ''); return on && text && text.indexOf(line) < 0 ? text + '\n\n' + line : text; }
+function viewPhoto(i) {
+  var p = S.photos[i]; if (!p) return; closeDlg();
+  var scrim = el('button', { class: 'scrim', 'aria-label': '닫기', type: 'button' }); scrim.onclick = closeDlg;
+  var wrap = el('div', { class: 'dlgwrap' }), box = el('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진 크게 보기' },
+    '<img alt="사진 ' + (i + 1) + '" src="' + p.url + '"><div class="vbar"><span>' + (i + 1) + ' / ' + S.photos.length + (p.ai ? ' · AI로 만든 이미지' : '') + '</span><a class="pill line" download="wevape-' + (i + 1) + '.jpg" href="' + p.url + '">내려받기</a><button class="pill soft press fade" type="button" data-first>닫기</button></div>');
+  box.querySelector('button').onclick = closeDlg; wrap.appendChild(box); $('layer').appendChild(scrim); $('layer').appendChild(wrap); box.querySelector('button').focus();
+}
+/* 글을 만들기 전에는 오른쪽에 첫 사진을 크게 띄운다 */
+function renderBig() {
+  var first = S.photos[0], box = $('r-photo'), idle = !S.result && $('result').hidden && !S.busy;
+  box.hidden = !(first && idle); if (idle) $('r-empty').hidden = !!first;
+  if (!first) return;
+  $('r-photo-img').src = first.url; $('r-photo-cap').textContent = (first.ai ? 'AI로 만든 이미지 · ' : '') + '눌러서 크게 보기 · 1 / ' + S.photos.length;
+}
 function renderThumbs() {
   var box = $('thumbs'); box.innerHTML = ''; box.hidden = !S.photos.length;
   S.photos.forEach(function (p, i) {
     var t = el('div', { class: 'thumb' + (p.product ? ' prod' : '') }, (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
       '<button class="x press" type="button" aria-label="사진 ' + (i + 1) + ' 빼기"><span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>');
-    t.style.backgroundImage = 'url(' + p.url + ')';
-    t.querySelector('.x').onclick = function () { S.photos.splice(i, 1); renderThumbs(); };
+    t.style.backgroundImage = 'url(' + p.url + ')'; t.setAttribute('role', 'button'); t.tabIndex = 0; t.setAttribute('aria-label', '사진 ' + (i + 1) + ' 크게 보기');
+    t.onclick = function () { viewPhoto(i); }; t.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); viewPhoto(i); } };
+    t.querySelector('.x').onclick = function (ev) { ev.stopPropagation(); S.photos.splice(i, 1); renderThumbs(); };
     box.appendChild(t);
   });
-  $('imgmake').textContent = S.photos.length ? '첫 사진 배경 바꿔 이미지 만들기' : '메모로 이미지 만들기';
+  $('imgmake').textContent = S.photos.length ? '첫 사진 배경 바꿔 이미지 만들기' : '이 설명으로 이미지 만들기';
+  renderBig();
   var first = S.photos[0], pv = $('ig-img');
   pv.style.backgroundImage = first ? 'url(' + first.url + ')' : ''; pv.innerHTML = first ? '<span class="n">1 / ' + S.photos.length + '</span>' : '사진 없음';
 }
 $('memo').oninput = function () { $('memocount').textContent = this.value.length.toLocaleString() + ' / 1,000'; };
 /* 제미나이로 이미지 만들기. 사진이 있으면 첫 사진의 제품은 그대로 두고 배경만 바꾼다 */
 $('imgmake').onclick = function () {
-  var b = this, topic = $('memo').value.trim(), base = S.photos[0];
-  if (!topic && !base) return say('imgmsg', '무엇을 그릴지 아래 메모 칸에 먼저 적어 주세요.', true);
+  var b = this, topic = $('imgtopic').value.trim(), base = S.photos[0];
+  if (!topic && !base) return say('imgmsg', '무엇을 그릴지 위 「이미지 설명」 칸에 먼저 적어 주세요.', true);
   if (S.photos.length >= 6) return say('imgmsg', '사진은 6장까지입니다.', true);
   b.disabled = true; say('imgmsg', '이미지를 만들고 있습니다. 20~40초쯤 걸립니다.');
-  call('image_make', { topic: topic, base: base ? { mediaType: base.mediaType, data: base.data } : null }).then(function (r) {
+  call('image_make', { topic: topic, base: base ? { mediaType: base.mediaType, data: base.data } : null, shop: !base && !$('shopuse-row').hidden && $('shopuse').checked }).then(function (r) {
     S.photos.unshift({ mediaType: r.photo.mediaType, data: r.photo.data, url: 'data:' + r.photo.mediaType + ';base64,' + r.photo.data, tag: '합성', product: false, ai: true });
-    renderThumbs(); say('imgmsg', r.fromPhoto ? '첫 사진의 배경을 바꾼 이미지를 맨 앞에 넣었습니다. 원래 사진은 빼셔도 됩니다.' : '만든 이미지를 맨 앞에 넣었습니다.'); beep('done');
+    renderThumbs(); say('imgmsg', r.fromPhoto ? '첫 사진의 배경을 바꾼 이미지를 맨 앞에 넣었습니다. 원래 사진은 빼셔도 됩니다.' : '만든 이미지를 오른쪽에 크게 띄웠습니다. 눌러서 확대해 볼 수 있습니다.' + (r.shop ? ' 배경: ' + r.shop.branch + ' 사진 ' + r.shop.count + '장 참고.' : '')); beep('done');
   }).catch(function (e) { say('imgmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
 };
 $('drop').onclick = function () { $('files').click(); };
+$('r-photo').onclick = function () { viewPhoto(0); };
+$('ig-img').style.cursor = 'zoom-in'; $('ig-img').onclick = function () { viewPhoto(0); };
 $('files').onchange = function () { addFiles(this.files); this.value = ''; };
 ['dragenter', 'dragover'].forEach(function (n) { $('drop').addEventListener(n, function (e) { e.preventDefault(); this.classList.add('over'); }); });
 ['dragleave', 'drop'].forEach(function (n) { $('drop').addEventListener(n, function (e) { e.preventDefault(); this.classList.remove('over'); if (n === 'drop') addFiles(e.dataTransfer.files); }); });
@@ -723,9 +781,10 @@ function round(memo, tries, feedback, min) {
   });
 }
 function make(extraFeedback) {
-  var memo = $('memo').value.trim(), has = S.photos.length > 0;
+  var memo = $('memo').value.trim(), has = S.photos.length > 0, hint = $('imgtopic').value.trim();
+  if (!memo && hint) memo = '이미지에 담은 장면: ' + hint;      /* 글 칸이 비어 있으면 이미지 설명을 글의 실마리로 쓴다 */
   if (!has && !memo) return say('makemsg', '사진이나 메모·초안 가운데 하나는 넣어 주세요.', true);
-  say('makemsg', ''); busy(true); $('r-empty').hidden = true; $('result').hidden = true; $('bar').hidden = true;
+  say('makemsg', ''); busy(true); $('r-empty').hidden = true; $('r-photo').hidden = true; $('result').hidden = true; $('bar').hidden = true;
   S.spent = 0; S.priced = true; S.seen = []; var min = 80;
   startRun((has ? ['see'] : []).concat(['write', 'judge']));
   var p = Promise.resolve();
@@ -741,7 +800,7 @@ function make(extraFeedback) {
     S.result = d; S.cand = 0; S.memoUsed = memo;
     finishRun(true, '1등 추천 ' + d.candidates[0].score + '점'); showResult();
   }).catch(function (e) {
-    finishRun(false); $('r-empty').hidden = !!S.result; if (S.result) showResult(); say('makemsg', e.message, true); beep('warn');
+    finishRun(false); $('r-empty').hidden = !!S.result; if (S.result) showResult(); else { S.busy = false; renderBig(); } say('makemsg', e.message, true); beep('warn');
   }).then(function () { busy(false); });
 }
 $('go').onclick = function () { make(); };
@@ -761,7 +820,7 @@ function counts() {
 }
 function showResult() {
   var d = S.result, c = d.candidates[S.cand];
-  $('result').hidden = false; $('bar').hidden = false; $('r-empty').hidden = true;
+  $('result').hidden = false; $('bar').hidden = false; $('r-empty').hidden = true; $('r-photo').hidden = true;
   $('kindline').textContent = d.kind + '으로 썼습니다';
   $('b-cand').textContent = '다른 글 보기 ' + (S.cand + 1) + ' / ' + d.candidates.length;
   $('ig-text').value = c.ig || ''; $('x-text').value = c.x || ''; counts();
@@ -819,7 +878,7 @@ function reallySend(confirmed, caught) {
   /* 사진을 보관하고 기록 시트에 넣은 다음, 고른 곳에 실제로 올린다 */
   var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; });
   busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다');
-  call('post_save', { ig: $('ig-text').value, x: $('x-text').value, kind: d.kind, memo: S.memoUsed, by: S.who, product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+  call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), kind: d.kind, memo: S.memoUsed, by: S.who, product: !!d.product, confirmed: !!confirmed, caught: caught || '',
     score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
     .then(function (r) { barSay('기록에 넣었습니다. 지금 올리는 중입니다'); return call('post_publish', { id: r.id, by: S.who }); })
     .then(function (r) {
@@ -851,6 +910,55 @@ $('send').onclick = function () {
 /* ── 영상: 이야기 → 지시문 확인 → 영상 만들기(요금) → 글 → 올리기 ── */
 var V = { photos: [], id: '', product: false };
 function vQuota(d) { V.quota = d; $('v-quota').textContent = '이번 달 ' + d.used + ' / ' + d.max + '편 만들었습니다 · 한 편에 약 ' + d.usdEach + '달러 · 지시문을 확인한 뒤에만 영상을 만듭니다'; $('v-cost').textContent = '누르면 약 ' + d.usdEach + '달러가 듭니다 · 1~3분 걸립니다'; }
+/* ── 매장 사진: 지점 이름표를 붙여 모아 두는 곳. 이미지를 만들 때 지점 하나를 무작위로 골라 쓴다 ── */
+var SH = { photos: [], branches: [] };
+function shopThumb(p) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.fileId) + '&sz=w600'; }
+function renderShop(d) {
+  SH.photos = d.photos; SH.branches = d.branches;
+  var sel = $('s-branch'), keep = sel.value; sel.innerHTML = d.branches.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join(''); if (keep) sel.value = keep;
+  var inside = d.photos.filter(function (p) { return p.kind !== '외관'; }).length;
+  $('s-lead').textContent = d.photos.length ? '사진 ' + d.photos.length + '장 · 배경으로 쓰는 내부 사진 ' + inside + '장 · 쓸 때는 지점 하나를 무작위로 골라 씁니다' : 'AI 이미지의 배경으로 쓸 실제 매장 사진을 모아 두는 곳입니다. 아직 넣은 사진이 없습니다';
+  $('shopuse-row').hidden = !inside;
+  var box = $('s-list'); box.innerHTML = '';
+  d.branches.forEach(function (b) {
+    var list = d.photos.filter(function (p) { return p.branch === b; }); if (!list.length) return;
+    var card = el('div', { class: 'card' }, '<h2>' + esc(b) + ' <span style="color:var(--mute);font-weight:600;font-size:13px">' + list.length + '장</span></h2><div class="shopgrid"></div>'), grid = card.querySelector('.shopgrid');
+    list.forEach(function (p) {
+      var it = el('div', { class: 'shopitem' }, '<button class="ph press" type="button" aria-label="크게 보기"><img loading="lazy" alt="' + esc(b) + ' ' + esc(p.kind) + '" src="' + shopThumb(p) + '"></button>' +
+        '<div class="row"><select aria-label="지점 바꾸기">' + d.branches.map(function (x) { return '<option' + (x === p.branch ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+        '<select aria-label="종류 바꾸기"><option' + (p.kind === '내부' ? ' selected' : '') + '>내부</option><option' + (p.kind === '외관' ? ' selected' : '') + '>외관</option></select>' +
+        '<button class="pill line press fade" type="button">빼기</button></div>');
+      var ss = it.querySelectorAll('select');
+      it.querySelector('.ph').onclick = function () { viewUrl('https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.fileId) + '&sz=w1600', b + ' · ' + p.kind); };
+      ss[0].onchange = function () { shopCall('shop_set', { id: p.id, branch: this.value }, '지점을 바꿨습니다.'); };
+      ss[1].onchange = function () { shopCall('shop_set', { id: p.id, kind: this.value }, '종류를 바꿨습니다.'); };
+      it.querySelector('.pill').onclick = function () { shopCall('shop_drop', { id: p.id }, '사진을 뺐습니다.'); };
+      grid.appendChild(it);
+    });
+    box.appendChild(card);
+  });
+}
+function shopCall(path, body, done) { body.by = S.who; return call(path, body).then(function (d) { renderShop(d); say('s-msg', done); beep(); }).catch(function (e) { say('s-msg', e.message, true); beep('warn'); }); }
+function loadShop() { return call('shop_list').then(renderShop).catch(function () {}); }
+function viewUrl(url, cap) {
+  closeDlg();
+  var scrim = el('button', { class: 'scrim', 'aria-label': '닫기', type: 'button' }); scrim.onclick = closeDlg;
+  var wrap = el('div', { class: 'dlgwrap' }), box = el('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진 크게 보기' }, '<img alt="' + esc(cap) + '" src="' + url + '"><div class="vbar"><span>' + esc(cap) + '</span><button class="pill soft press fade" type="button">닫기</button></div>');
+  box.querySelector('button').onclick = closeDlg; wrap.appendChild(box); $('layer').appendChild(scrim); $('layer').appendChild(wrap); box.querySelector('button').focus();
+}
+$('s-add').onclick = function () { $('s-files').click(); };
+$('s-files').onchange = function () {
+  var files = [].filter.call(this.files, function (f) { return /^image\//.test(f.type); }).slice(0, 30); this.value = ''; if (!files.length) return;
+  var branch = $('s-branch').value, kind = $('s-kind').value, b = $('s-add'), done = 0; b.disabled = true;
+  var next = function () {                                  /* 한 번에 두 장씩 보낸다 (한꺼번에 보내면 요청이 너무 커진다) */
+    if (done >= files.length) { b.disabled = false; say('s-msg', files.length + '장을 넣었습니다.'); beep('done'); return; }
+    say('s-msg', '사진을 넣는 중입니다 · ' + done + ' / ' + files.length);
+    Promise.all(files.slice(done, done + 2).map(shrink)).then(function (ps) {
+      return call('shop_add', { photos: ps.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }), branch: branch, kind: kind, by: S.who });
+    }).then(function (d) { done += 2; renderShop(d); next(); }).catch(function (e) { b.disabled = false; say('s-msg', e.message, true); beep('warn'); });
+  };
+  next();
+};
 function loadVideo() { return call('video_list').then(vQuota).catch(function () {}); }
 function vThumbs() {
   var box = $('v-thumbs'); box.innerHTML = ''; box.hidden = !V.photos.length;
@@ -910,7 +1018,7 @@ $('v-write').onclick = function () {
 };
 function vSend(confirmed) {
   var b = $('v-send'), targets = connected().map(function (q) { return q.sns; }); b.disabled = true; say('v-sendmsg', '기록에 넣고 올리는 중입니다. 영상은 1~3분 걸립니다.');
-  call('video_post', { videoId: V.id, ig: $('v-ig').value, x: $('v-x').value, targets: targets, by: S.who, product: $('v-prod').checked, confirmed: confirmed, aiLabel: $('v-ai').checked })
+  call('video_post', { videoId: V.id, ig: aiMark($('v-ig').value, $('v-ai').checked, AI_VID), x: aiMark($('v-x').value, $('v-ai').checked, AI_VID), targets: targets, by: S.who, product: $('v-prod').checked, confirmed: confirmed, aiLabel: false })
     .then(function (r) { return call('post_publish', { id: r.id, by: S.who }); })
     .then(function (r) { say('v-sendmsg', r.results.map(function (o) { return o.name + (o.ok ? ' 올라감' : ' 실패: ' + o.error); }).join(' · '), r.status !== '발행됨'); toast(r.status === '발행됨' ? '올렸습니다' : '일부가 올라가지 않았습니다'); beep(r.status === '발행됨' ? 'done' : 'warn'); loadPosts(); })
     .catch(function (e) { say('v-sendmsg', e.message, true); beep('warn'); loadPosts(); }).then(function () { b.disabled = false; });
