@@ -272,7 +272,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
       <div><h2>자동으로 만들 주제</h2><div class="small" style="margin-top:4px" id="autoline">불러오는 중입니다</div></div>
-      <button class="pill line press fade" id="autosw" type="button" aria-pressed="false">자동 발행 꺼짐</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill line press fade" id="makesw" type="button" aria-pressed="false">새벽 자동 만들기 꺼짐</button><button class="pill line press fade" id="autosw" type="button" aria-pressed="false">자동 발행 꺼짐</button></div>
     </div>
     <label class="f" for="topic">주제<input id="topic" type="text" maxlength="100" placeholder="예: 연말 휴무 안내, 추운 날 매장 풍경"></label>
     <label class="f" for="topicmemo">꼭 들어갈 내용 (안 써도 됩니다)<textarea id="topicmemo" maxlength="1000" style="min-height:76px" placeholder="날짜·혜택처럼 빠지면 안 되는 내용이나 직접 쓴 초안"></textarea></label>
@@ -629,17 +629,19 @@ function loadTopics() {
 function renderTopics(d) {
   S.auto = d.auto;
   var wait = d.topics.filter(function (t) { return t.status === '대기'; }).length;
-  $('h-topic').textContent = wait + '건'; $('h-topicsub').textContent = wait ? '매일 새벽 한 건씩 글이 됩니다' : '줄 세운 주제가 없습니다';
-  $('autoline').textContent = '매일 새벽 주제 하나로 이미지와 글을 만듭니다. ' + (d.auto.on ? '집행관이 통과시킨 글은 ' + d.auto.hour + '시에 하루 ' + d.auto.max + '건까지 올라갑니다.' : '지금은 「발행 대기」에만 쌓이고, 올리는 것은 사람이 누릅니다.');
+  $('h-topic').textContent = wait + '건'; $('h-topicsub').textContent = !wait ? '줄 세운 주제가 없습니다' : d.auto.make ? '매일 새벽 한 건씩 글이 됩니다' : '「지금 만들기」를 누르면 글이 됩니다';
+  $('autoline').textContent = (d.auto.make ? '매일 새벽 주제 하나로 이미지와 글을 만듭니다. ' : '새벽 자동 만들기는 꺼져 있습니다. 주제 옆 「지금 만들기」를 누를 때만 만듭니다. ') + (!d.auto.make ? '' : d.auto.on ? '집행관이 통과시킨 글은 ' + d.auto.hour + '시에 하루 ' + d.auto.max + '건까지 올라갑니다.' : '지금은 「발행 대기」에만 쌓이고, 올리는 것은 사람이 누릅니다.');
+  var ms = $('makesw'); ms.textContent = d.auto.make ? '새벽 자동 만들기 켜짐 · 눌러서 정지' : '새벽 자동 만들기 꺼짐'; ms.className = 'pill ' + (d.auto.make ? 'dark' : 'line') + ' press fade'; ms.setAttribute('aria-pressed', d.auto.make ? 'true' : 'false');
   var sw = $('autosw'); sw.textContent = d.auto.on ? '자동 발행 켜짐 · 눌러서 정지' : '자동 발행 꺼짐'; sw.className = 'pill ' + (d.auto.on ? 'dark' : 'line') + ' press fade'; sw.setAttribute('aria-pressed', d.auto.on ? 'true' : 'false');
   var box = $('topics'); box.innerHTML = '';
   var waitList = d.topics.filter(function (t) { return t.status === '대기' || t.status === '만드는 중'; }).reverse(), past = d.topics.filter(function (t) { return t.status !== '대기' && t.status !== '만드는 중'; });
-  if (waitList.length) box.appendChild(el('div', { class: 'small', style: 'font-weight:700;color:var(--ink)' }, '대기 중 · 위에서부터 하루 한 건씩'));
+  if (waitList.length) box.appendChild(el('div', { class: 'small', style: 'font-weight:700;color:var(--ink)' }, d.auto.make ? '대기 중 · 위에서부터 하루 한 건씩' : '대기 중인 주제'));
   waitList.forEach(function (t, i) {
     var row = el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px' },
       '<span class="small" style="width:22px;font-variant-numeric:tabular-nums">' + (i + 1) + '</span><b style="flex:1;min-width:140px">' + esc(t.topic) + '</b><span class="small" style="flex:2;min-width:160px">' + esc(t.memo || '') + '</span>' +
       '<button class="pill line press fade" type="button" data-a="now" style="height:36px;font-size:13px">지금 만들기</button><button class="pill line press fade" type="button" data-a="edit" style="height:36px;font-size:13px">고치기</button><button class="pill line press fade" type="button" data-a="drop" style="height:36px;font-size:13px">빼기</button>');
-    row.querySelector('[data-a=now]').onclick = function () { topicNow(t.topic, t.memo); };
+    row.querySelector('[data-a=now]').setAttribute('data-topic', t.topic);
+    row.querySelector('[data-a=now]').onclick = function () { topicNow(t.topic, t.memo, true); };
     row.querySelector('[data-a=edit]').onclick = function () { topicEdit(t); };
     row.querySelector('[data-a=drop]').onclick = function () { call('topic_drop', { topic: t.topic, by: S.who }).then(function (x) { renderTopics(x); say('topicmsg', '주제를 뺐습니다.'); beep(); }).catch(function (e) { say('topicmsg', e.message, true); }); };
     box.appendChild(row);
@@ -652,11 +654,22 @@ function renderTopics(d) {
     });
     box.appendChild(dt);
   }
+  making(S.making);
 }
 /* 주제를 줄 세우지 않고 지금 바로 만든다: 만들기 화면으로 옮겨 「한 번에 만들기」를 돌린다 */
-function topicNow(topic, memo) {
+/* 만드는 동안에는 「지금 만들기」 단추들을 잠그고, 어느 주제를 만들고 있는지 단추에 적는다 */
+function making(on) {
+  S.making = !!on; if (!on) S.nowTopic = '';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-a=now]'), function (b) {
+    b.disabled = S.making; if (b.hasAttribute('data-topic')) b.textContent = S.making && b.getAttribute('data-topic') === S.nowTopic ? '만드는 중' : '지금 만들기';
+  });
+  $('topicnow').disabled = S.making; $('onego').disabled = S.making;
+  if (S.making && S.nowTopic) say('topicmsg', '「' + S.nowTopic + '」 글을 만들고 있습니다. 1~2분 걸립니다. 진행은 만들기 화면에서 보입니다.');
+}
+function topicNow(topic, memo, queued) {
   topic = String(topic || '').trim(); if (topic.length < 2) return say('topicmsg', '주제를 적어 주세요.', true);
-  if (S.busy) return toast('지금 만들고 있는 글이 끝난 뒤에 눌러 주세요');
+  if (S.busy || S.making) return toast('지금 만들고 있는 글이 끝난 뒤에 눌러 주세요');
+  S.nowTopic = topic; S.nowQueued = !!queued;
   S.photos = []; S.result = null; $('result').hidden = true; $('bar').hidden = true; renderThumbs();   /* 새 주제는 빈 상태에서 시작한다 */
   go('make'); $('one').value = topic + (memo ? '\n' + memo : ''); oneGo();
 }
@@ -735,6 +748,10 @@ function setAuto(on) {
   $('autosw').disabled = true;
   call('auto_set', { on: on, by: S.who }).then(function () { toast(on ? '자동 발행을 켰습니다' : '자동 발행을 멈췄습니다'); beep(on ? 'done' : 'warn'); return loadTopics(); }).catch(function (e) { toast(e.message); }).then(function () { $('autosw').disabled = false; });
 }
+$('makesw').onclick = function () {
+  var b = this, on = !(S.auto && S.auto.make); b.disabled = true;
+  call('auto_make_set', { on: on, by: S.who }).then(function (d) { renderTopics(d); toast(on ? '새벽 자동 만들기를 켰습니다' : '새벽 자동 만들기를 껐습니다'); beep(on ? 'done' : 'warn'); }).catch(function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+};
 $('autosw').onclick = function () {
   if (S.auto && S.auto.on) return setAuto(false);                       /* 끄는 것은 바로 */
   var d = openDlg('<div><h3>자동 발행을 켤까요</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">집행관이 통과시킨 글이 사람 확인 없이 공식 계정에 올라갑니다.</div></div>' +
@@ -883,13 +900,13 @@ function oneGo() {
   if (!text && !S.photos.length) return say('onemsg', '무엇을 올릴지 적거나 사진을 넣어 주세요.', true);
   if (S.busy) return;
   if (S.photos.length) { $('memo').value = text; $('memo').oninput(); say('onemsg', '넣은 사진으로 글을 씁니다.'); return make(); }
-  b.disabled = true; say('onemsg', '적어 주신 내용을 그릴 장면과 글 내용으로 나누고 있습니다.');
+  making(true); say('onemsg', '적어 주신 내용을 그릴 장면과 글 내용으로 나누고 있습니다.');
   call('make_split', { text: text }).catch(function () { return { image: text.slice(0, 300), memo: text.slice(0, 1000) }; }).then(function (d) {   /* 나누기가 안 되면 적은 내용을 그대로 쓴다 */
     $('imgtopic').value = d.image; $('memo').value = d.memo; $('memo').oninput();
     say('onemsg', '그릴 장면: ' + d.image);
     return makeImageNow();
-  }).then(function () { b.disabled = false; say('onemsg', '이미지를 만들었습니다. 이어서 글을 씁니다.'); make(); })
-    .catch(function (e) { b.disabled = false; say('onemsg', e.message, true); beep('warn'); });
+  }).then(function () { say('onemsg', '이미지를 만들었습니다. 이어서 글을 씁니다.'); make(); })
+    .catch(function (e) { making(false); say('onemsg', e.message, true); say('topicmsg', e.message, true); beep('warn'); });
 }
 $('onego').onclick = oneGo;
 $('drop').onclick = function () { $('files').click(); };
@@ -945,7 +962,7 @@ function finishRun(ok, sub) {
 }
 
 /* ── 글 만들기 ── */
-function busy(on) { S.busy = on; ['go', 'b-kind', 'b-cand', 'b-short', 'b-first', 'send'].forEach(function (id) { $(id).disabled = on; }); }
+function busy(on) { S.busy = on; ['go', 'b-kind', 'b-cand', 'b-short', 'b-first', 'send'].forEach(function (id) { $(id).disabled = on; }); making(on || false); }
 function round(memo, tries, feedback, min) {
   stage('write', tries > 1 ? '점수가 기준에 못 미쳐, 지적받은 점을 고쳐 다시 쓰고 있습니다.' : '서로 다른 후보 3개를 쓰고 있습니다.');
   var photos = S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; });
@@ -977,6 +994,9 @@ function make(extraFeedback) {
   p.then(function () { return round(memo, 1, extraFeedback || '', min); }).then(function (d) {
     S.result = d; S.cand = 0; S.memoUsed = memo;
     finishRun(true, '1등 추천 ' + d.candidates[0].score + '점'); showResult();
+    var done = S.nowTopic, queued = S.nowQueued; S.nowQueued = false;
+    if (done) say('topicmsg', '「' + done + '」 글을 만들었습니다. 만들기 화면에서 확인해 주세요.');
+    if (done && queued) call('topic_done', { topic: done, by: S.who }).then(renderTopics).catch(function () {});   /* 줄에서 내린다: 새벽에 한 번 더 만들지 않게 */
   }).catch(function (e) {
     finishRun(false); $('r-empty').hidden = !!S.result; if (S.result) showResult(); else { S.busy = false; renderBig(); } say('makemsg', e.message, true); beep('warn');
   }).then(function () { busy(false); });
