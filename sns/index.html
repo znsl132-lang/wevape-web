@@ -226,7 +226,20 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
   <div class="grid3">
     <div class="card stat"><span class="k">연결된 SNS</span><b id="h-conn">0곳</b><span id="h-connsub"></span></div>
     <div class="card stat"><span class="k">발행 대기</span><b id="h-wait">—</b><span id="h-waitsub">기록을 불러오는 중입니다</span></div>
-    <div class="card stat"><span class="k">자동 발행 예정</span><b>—</b><span>발행 기능이 열리면 표시됩니다</span></div>
+    <div class="card stat"><span class="k">대기 중인 주제</span><b id="h-topic">—</b><span id="h-topicsub">불러오는 중입니다</span></div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+      <div><h2>자동으로 만들 주제</h2><div class="small" style="margin-top:4px" id="autoline">불러오는 중입니다</div></div>
+      <button class="pill line press fade" id="autosw" type="button" aria-pressed="false">자동 발행 꺼짐</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <input id="topic" type="text" maxlength="100" aria-label="주제" placeholder="주제 (예: 연말 휴무 안내)" style="flex:1 1 220px">
+      <input id="topicmemo" type="text" maxlength="300" aria-label="주제 메모" placeholder="꼭 들어갈 내용 (안 써도 됩니다)" style="flex:2 1 260px">
+      <button class="pill dark press fade" id="topicadd" type="button">줄 세우기</button>
+    </div>
+    <div class="say" id="topicmsg" role="status"></div>
+    <div id="topics" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
   <div style="display:flex;flex-direction:column;gap:12px"><h2>최근 글</h2><div id="posts" style="display:flex;flex-direction:column;gap:12px"><div class="empty">기록을 불러오는 중입니다</div></div></div>
 </section>
@@ -243,6 +256,8 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
         </button>
         <input id="files" type="file" accept="image/*" multiple hidden>
         <div class="thumbs" id="thumbs" hidden></div>
+        <button class="pill line press fade" id="imgmake" type="button" style="justify-content:center">메모로 이미지 만들기</button>
+        <div class="say" id="imgmsg" role="status"></div>
         <label class="f" for="memo">메모나 초안 (안 써도 됩니다)<textarea id="memo" maxlength="1000" style="min-height:132px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="한 줄 메모만 적어도 되고, 직접 쓴 초안을 통째로 넣어도 됩니다"></textarea><span id="memocount" style="font-weight:500;color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums">0 / 1,000</span></label>
         <button class="big press fade" id="go" type="button">글 만들기</button>
         <div class="say" id="makemsg" role="status"></div>
@@ -341,7 +356,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 var API = 'https://script.google.com/macros/s/AKfycbwTZJfhjnUOq4BaokmmMZ_d-XrDRUPYqJd0zOaskXe4WObqy1s49JpONhKe21VpdVhn/exec';
 var KINDS = ['안내', '정보형', '질문형', '현장형', '제품'];
 var SNS_ICON = { ig: 'IG', x: 'X' };
-var S = { who: '', posts: [], code: '', conns: [], tab: 'home', photos: [], result: null, cand: 0, on: {}, busy: false, spent: 0, priced: true, memoUsed: '', seen: [] };
+var S = { auto: null, who: '', posts: [], code: '', conns: [], tab: 'home', photos: [], result: null, cand: 0, on: {}, busy: false, spent: 0, priced: true, memoUsed: '', seen: [] };
 function $(id) { return document.getElementById(id); }
 function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -388,7 +403,7 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts();
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
@@ -451,6 +466,41 @@ function renderPosts() {
     box.appendChild(row);
   });
 }
+
+/* ── 자동으로 만들 주제와 자동 발행 스위치 ── */
+function loadTopics() {
+  return call('topic_list').then(function (d) { renderTopics(d); }).catch(function (e) { $('autoline').textContent = '불러오지 못했습니다: ' + e.message; $('h-topic').textContent = '—'; $('h-topicsub').textContent = '불러오지 못했습니다'; });
+}
+function renderTopics(d) {
+  S.auto = d.auto;
+  var wait = d.topics.filter(function (t) { return t.status === '대기'; }).length;
+  $('h-topic').textContent = wait + '건'; $('h-topicsub').textContent = wait ? '매일 새벽 한 건씩 글이 됩니다' : '줄 세운 주제가 없습니다';
+  $('autoline').textContent = '매일 새벽 주제 하나로 이미지와 글을 만듭니다. ' + (d.auto.on ? '집행관이 통과시킨 글은 ' + d.auto.hour + '시에 하루 ' + d.auto.max + '건까지 올라갑니다.' : '지금은 「발행 대기」에만 쌓이고, 올리는 것은 사람이 누릅니다.');
+  var sw = $('autosw'); sw.textContent = d.auto.on ? '자동 발행 켜짐 · 눌러서 정지' : '자동 발행 꺼짐'; sw.className = 'pill ' + (d.auto.on ? 'dark' : 'line') + ' press fade'; sw.setAttribute('aria-pressed', d.auto.on ? 'true' : 'false');
+  var box = $('topics'); box.innerHTML = '';
+  d.topics.slice(0, 12).forEach(function (t) {
+    box.appendChild(el('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px' },
+      '<b style="flex:1;min-width:140px">' + esc(t.topic) + '</b><span class="small" style="flex:2;min-width:160px">' + esc(t.result || t.memo || '') + '</span><span class="pill soft" style="height:28px;font-size:12px;padding:0 10px;background:#fff">' + esc(t.status) + '</span>'));
+  });
+}
+function setAuto(on) {
+  $('autosw').disabled = true;
+  call('auto_set', { on: on, by: S.who }).then(function () { toast(on ? '자동 발행을 켰습니다' : '자동 발행을 멈췄습니다'); beep(on ? 'done' : 'warn'); return loadTopics(); }).catch(function (e) { toast(e.message); }).then(function () { $('autosw').disabled = false; });
+}
+$('autosw').onclick = function () {
+  if (S.auto && S.auto.on) return setAuto(false);                       /* 끄는 것은 바로 */
+  var d = openDlg('<div><h3>자동 발행을 켤까요</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">집행관이 통과시킨 글이 사람 확인 없이 공식 계정에 올라갑니다.</div></div>' +
+    '<ul class="why"><li>제품 글과 보류·반려 글은 올라가지 않습니다</li><li>하루 상한을 넘으면 올라가지 않습니다</li><li>이 단추를 다시 누르면 바로 멈춥니다</li></ul>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big line press fade" type="button" id="autoyes" style="flex:1 1 140px">켜기</button></div>', '자동 발행 켜기', true);
+  d.querySelector('#autoyes').onclick = function () { closeDlg(); setAuto(true); };
+};
+$('topicadd').onclick = function () {
+  var b = this, topic = $('topic').value.trim();
+  if (topic.length < 2) return say('topicmsg', '주제를 적어 주세요.', true);
+  b.disabled = true; say('topicmsg', '');
+  call('topic_add', { topic: topic, memo: $('topicmemo').value.trim(), by: S.who }).then(function (d) { $('topic').value = ''; $('topicmemo').value = ''; renderTopics(d); say('topicmsg', '줄 세웠습니다.'); beep(); })
+    .catch(function (e) { say('topicmsg', e.message, true); }).then(function () { b.disabled = false; });
+};
 
 /* ── 연결된 SNS ── */
 function renderConns() {
@@ -539,10 +589,22 @@ function renderThumbs() {
     t.querySelector('.x').onclick = function () { S.photos.splice(i, 1); renderThumbs(); };
     box.appendChild(t);
   });
+  $('imgmake').textContent = S.photos.length ? '첫 사진 배경 바꿔 이미지 만들기' : '메모로 이미지 만들기';
   var first = S.photos[0], pv = $('ig-img');
   pv.style.backgroundImage = first ? 'url(' + first.url + ')' : ''; pv.innerHTML = first ? '<span class="n">1 / ' + S.photos.length + '</span>' : '사진 없음';
 }
 $('memo').oninput = function () { $('memocount').textContent = this.value.length.toLocaleString() + ' / 1,000'; };
+/* 제미나이로 이미지 만들기. 사진이 있으면 첫 사진의 제품은 그대로 두고 배경만 바꾼다 */
+$('imgmake').onclick = function () {
+  var b = this, topic = $('memo').value.trim(), base = S.photos[0];
+  if (!topic && !base) return say('imgmsg', '무엇을 그릴지 아래 메모 칸에 먼저 적어 주세요.', true);
+  if (S.photos.length >= 6) return say('imgmsg', '사진은 6장까지입니다.', true);
+  b.disabled = true; say('imgmsg', '이미지를 만들고 있습니다. 20~40초쯤 걸립니다.');
+  call('image_make', { topic: topic, base: base ? { mediaType: base.mediaType, data: base.data } : null }).then(function (r) {
+    S.photos.unshift({ mediaType: r.photo.mediaType, data: r.photo.data, url: 'data:' + r.photo.mediaType + ';base64,' + r.photo.data, tag: '합성', product: false, ai: true });
+    renderThumbs(); say('imgmsg', r.fromPhoto ? '첫 사진의 배경을 바꾼 이미지를 맨 앞에 넣었습니다. 원래 사진은 빼셔도 됩니다.' : '만든 이미지를 맨 앞에 넣었습니다.'); beep('done');
+  }).catch(function (e) { say('imgmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
 $('drop').onclick = function () { $('files').click(); };
 $('files').onchange = function () { addFiles(this.files); this.value = ''; };
 ['dragenter', 'dragover'].forEach(function (n) { $('drop').addEventListener(n, function (e) { e.preventDefault(); this.classList.add('over'); }); });
@@ -660,11 +722,12 @@ function showResult() {
 /* 집행관 장머운: 채점 점수·규칙 검사·제품 여부를 모아 통과·보류·반려를 낸다. 자동 발행은 「통과」만 넘어간다 */
 function verdict(d, c) {
   var law = (c.flags || []).length > 0, low = c.score < d.minScore, v, why;
-  if (law) { v = '반려'; why = '규칙 검사에 걸린 표현이 있습니다'; }
+  if (S.cand === 0 && d.verdict) { v = d.verdict.result; why = d.verdict.why; }
+  else if (law) { v = '반려'; why = '규칙 검사에 걸린 표현이 있습니다'; }
   else if (d.product) { v = '보류'; why = '제품 글은 사람이 확인하고 올립니다'; }
   else if (low) { v = '보류'; why = '점수가 기준(' + d.minScore + '점)에 못 미칩니다'; }
   else { v = '통과'; why = '점수 ' + c.score + '점, 걸린 표현 없음'; }
-  return note(v === '통과' ? 'ok' : v === '반려' ? 'bad' : 'warn', '<b>집행관 장머운 · ' + v + '</b> — ' + esc(why) + (c.weak ? ' · ' + esc(c.weak) : ''));
+  return note(v === '통과' ? 'ok' : v === '반려' ? 'bad' : 'warn', '<b>집행관 장머운 · ' + v + '</b> — ' + esc(why) + (c.weak && why.indexOf(c.weak) < 0 ? ' · ' + esc(c.weak) : ''));
 }
 function note(kind, text) {
   var icon = kind === 'ok' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 9v4M12 16.5v.5"/><path d="M10.3 4.2L2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>';
