@@ -637,13 +637,14 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     <div id="tr-list" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
   <details class="card" id="bn-targets">
-    <summary>조사 대상 (회사 · 인스타그램 계정 이름 · 해시태그)</summary>
+    <summary>조사 대상 (회사 · 인스타그램 · X 계정 이름 · 해시태그)</summary>
     <div class="in" style="display:flex;flex-direction:column;gap:12px">
-      <div class="small">인스타그램 계정 이름은 @ 없이 적습니다. 여러 개를 쉼표로 적으면 앞에서부터 차례로 찾아보고, 찾은 이름을 기억합니다.</div>
+      <div class="small">계정 이름은 @ 없이 적습니다. 인스타그램은 여러 개를 쉼표로 적으면 앞에서부터 차례로 찾아보고 찾은 이름을 기억합니다. X 계정은 최근 글 10개를 읽고, 1건에 약 0.005달러가 듭니다.</div>
       <div id="bt-list" style="display:flex;flex-direction:column;gap:8px"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
         <label class="f" for="bt-name" style="flex:1 1 120px">회사 이름<input id="bt-name" type="text" maxlength="20" placeholder="예: 말론"></label>
-        <label class="f" for="bt-ig" style="flex:2 1 200px">인스타그램 계정 이름<input id="bt-ig" type="text" maxlength="100" placeholder="예: malon_official, malon.kr"></label>
+        <label class="f" for="bt-ig" style="flex:2 1 200px">인스타그램 계정 이름<input id="bt-ig" type="text" maxlength="100" placeholder="예: geekvape (여러 개는 쉼표로)"></label>
+        <label class="f" for="bt-x" style="flex:1 1 150px">X 계정 이름<input id="bt-x" type="text" maxlength="20" placeholder="예: malone_korea"></label>
         <button class="pill line press fade" id="bt-add" type="button" style="height:48px">더하기</button>
       </div>
       <label class="f" for="bt-tags">해시태그 (쉼표로, 5개까지)<input id="bt-tags" type="text" maxlength="160"></label>
@@ -1728,7 +1729,7 @@ function renderBench() {
     statCard('마지막 조사', last ? esc(String(last.at).slice(5)) : '—', last ? '다시 모아도 이미 모은 글은 건너뜁니다' : '아직 조사하지 않았습니다');
   var kb = $('bn-kinds'), mx = d.kinds.reduce(function (m, k) { return Math.max(m, k.ratio); }, 0);
   kb.hidden = !d.kinds.length;
-  kb.innerHTML = '<div><h2>종류별 반응 · 평소 대비</h2><div class="small" style="margin-top:4px">같은 계정(또는 같은 검색) 안에서 평소보다 몇 배 반응했는지의 평균입니다. 표본이 5건 아래인 종류는 참고만 하세요</div></div>' +
+  kb.innerHTML = '<div><h2>종류별 반응 · 평소 대비</h2><div class="small" style="margin-top:4px">대형 브랜드 게시물이 그 계정의 평소(최근 25개 가운데값)보다 몇 배 반응했는지의 평균입니다. 표본이 5건 아래인 종류는 참고만 하세요</div></div>' +
     d.kinds.map(function (k, i) { return '<div class="kbar"><span>' + esc(k.kind) + ' <small style="color:var(--mute)">' + k.n + '건</small></span><i class="' + (i === 0 ? 'top' : '') + '" style="width:' + Math.max(4, Math.round(k.ratio / (mx || 1) * 100)) + '%"></i><b>' + k.ratio + '배</b></div>'; }).join('');
   [].forEach.call(document.querySelectorAll('#bn-filter button'), function (b) { b.setAttribute('aria-pressed', b.dataset.f === BN.f ? 'true' : 'false'); b.className = 'pill ' + (b.dataset.f === BN.f ? 'dark' : 'soft') + ' press fade'; });
   var list = d.items.filter(function (x) { return BN.f === 'all' || (BN.f === 'used' ? x.status === '참고함' || x.status === '줄 세움' : x.cat === BN.f); }), box = $('bn-list');
@@ -1740,7 +1741,7 @@ function renderBench() {
 function bnCard(it) {
   var pend = it.status === '분석 전', tag = it.status === '참고함' || it.status === '줄 세움' ? ' · <b style="color:var(--ok)">' + esc(it.status) + '</b>' : '';
   var ph = '<span>' + esc(it.fmt || '글') + '</span>' + (it.fileId ? '<img loading="lazy" alt="" src="' + dThumb(it.fileId, 300) + '" onerror="this.remove()">' : it.img ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(it.img) + '" onerror="this.remove()">' : '');
-  var nums = '<span>좋아요</span> ' + bnNum(it.likes) + ' <span>댓글</span> ' + bnNum(it.comments) + (it.shares != null ? ' <span>재게시</span> ' + bnNum(it.shares) : '') + (it.views != null ? ' <span>조회</span> ' + bnNum(it.views) : '') + (it.ratio ? ' <span>평소 대비</span> ' + it.ratio + '배' : '');
+  var nums = '<span>좋아요</span> ' + bnNum(it.likes) + ' <span>댓글</span> ' + bnNum(it.comments) + (it.shares != null ? ' <span>재게시</span> ' + bnNum(it.shares) : '') + (it.views != null ? ' <span>조회</span> ' + bnNum(it.views) : '') + (it.ratio && it.cat === '대형 브랜드' ? ' <span>평소 대비</span> ' + it.ratio + '배' : '');
   var c = el('div', { class: 'card bn' },
     '<div class="top"><div class="ph">' + ph + '</div><div style="min-width:0;flex:1">' +
       '<div class="meta"><span class="chip">' + esc(it.sns) + '</span> ' + esc(it.account) + ' · ' + esc(it.fmt) + (it.postedAt ? ' · ' + esc(String(it.postedAt).slice(0, 10)) : '') + tag + '</div>' +
@@ -1806,17 +1807,20 @@ $('tr-save').onclick = function () {
 function renderTargets() {
   var t = BN.edit, f = (BN.d && BN.d.found) || {}, box = $('bt-list'); if (!t) return; box.innerHTML = '';
   t.brands.forEach(function (br, i) {
-    var st = f[br.name], line = st ? (st.ig ? '<span style="color:var(--ok);font-weight:700">찾음 @' + esc(st.ig) + '</span>' : '<span style="color:var(--bad);font-weight:700">못 찾음</span>' + (st.error ? ' <small style="color:var(--mute)">' + esc(String(st.error).slice(0, 60)) + '</small>' : '')) : '<span style="color:var(--mute)">아직 안 찾아봄</span>';
-    var r = el('div', { class: 'acrow' }, '<b>' + esc(br.name) + '</b><span class="small">' + br.ig.map(function (x) { return '@' + esc(x); }).join(', ') + '</span><span class="sp"></span><span class="small">' + line + '</span><button class="pill line press fade" type="button" style="height:44px;font-size:13px">빼기</button>');
+    var st = f[br.name] || null, ok = '<span style="color:var(--ok);font-weight:700">', no = '<span style="color:var(--bad);font-weight:700">', parts = [];
+    if ((br.ig || []).length) parts.push('인스타그램 ' + (!st || st.ig === undefined ? '<span style="color:var(--mute)">아직 안 찾아봄</span>' : st.ig ? ok + '찾음 @' + esc(st.ig) + '</span>' : no + '못 찾음</span>'));
+    if (br.x) parts.push('X ' + (!st || st.x === undefined ? '<span style="color:var(--mute)">아직 안 읽어봄</span>' : st.x ? ok + '읽음</span>' : no + '못 찾음</span>'));
+    var r = el('div', { class: 'acrow' }, '<b>' + esc(br.name) + '</b><span class="small">' + (br.ig || []).map(function (x) { return '@' + esc(x); }).join(', ') + (br.x ? ((br.ig || []).length ? ' · ' : '') + 'X @' + esc(br.x) : '') + '</span><span class="sp"></span><span class="small">' + parts.join(' · ') + '</span><button class="pill line press fade" type="button" style="height:44px;font-size:13px">빼기</button>');
     r.querySelector('button').onclick = function () { t.brands.splice(i, 1); renderTargets(); say('bt-msg', '「조사 대상 저장」을 눌러야 반영됩니다.'); };
     box.appendChild(r);
   });
   if (document.activeElement !== $('bt-tags')) $('bt-tags').value = (t.tags || []).join(', ');
 }
 $('bt-add').onclick = function () {
-  var name = $('bt-name').value.trim(), ig = $('bt-ig').value.split(',').map(function (x) { return x.trim().replace(/^@/, ''); }).filter(Boolean);
-  if (!name || !ig.length) return say('bt-msg', '회사 이름과 인스타그램 계정 이름을 함께 적어 주세요.', true);
-  BN.edit.brands.push({ name: name, ig: ig }); $('bt-name').value = ''; $('bt-ig').value = ''; renderTargets(); say('bt-msg', '「조사 대상 저장」을 눌러야 반영됩니다.');
+  var name = $('bt-name').value.trim(), ig = $('bt-ig').value.split(',').map(function (x) { return x.trim().replace(/^@/, ''); }).filter(Boolean), xh = $('bt-x').value.trim().replace(/^@/, '');
+  if (!name || (!ig.length && !xh)) return say('bt-msg', '회사 이름과 인스타그램 또는 X 계정 이름을 적어 주세요.', true);
+  var b = { name: name, ig: ig }; if (xh) b.x = xh;
+  BN.edit.brands.push(b); $('bt-name').value = ''; $('bt-ig').value = ''; $('bt-x').value = ''; renderTargets(); say('bt-msg', '「조사 대상 저장」을 눌러야 반영됩니다.');
 };
 $('bt-save').onclick = function () {
   var b = this; b.disabled = true; BN.edit.tags = $('bt-tags').value.split(',').map(function (x) { return x.trim().replace(/^#/, ''); }).filter(Boolean);
