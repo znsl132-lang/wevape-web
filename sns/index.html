@@ -532,6 +532,11 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
             <textarea id="x-text" aria-label="X 글 고치기"></textarea>
             <div class="pvf"><span id="x-flag"></span><span id="x-count"></span></div>
           </div>
+          <div class="pvc x th" id="th-card" hidden>
+            <div class="pvh"><span class="who"><span class="av"></span><b id="th-name">스레드</b></span><small>스레드 · 반말</small></div>
+            <textarea id="th-text" aria-label="스레드 글 고치기" placeholder="스레드 말투로 옮기는 중입니다"></textarea>
+            <div class="pvf"><button class="pill soft press fade" id="th-redo" type="button" style="height:32px;font-size:12px">스레드 말투로 다시 옮기기</button><span id="th-count"></span></div>
+          </div>
         </div>
         <div id="notes" style="display:flex;flex-direction:column;gap:10px"></div>
         <div class="small" id="meta"></div>
@@ -739,7 +744,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
       </ol>
     </details>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-      <label class="f" for="ac-sns" style="flex:0 1 150px">SNS<select id="ac-sns"><option value="ig">인스타그램</option><option value="x">X</option></select></label>
+      <label class="f" for="ac-sns" style="flex:0 1 150px">SNS<select id="ac-sns"><option value="ig">인스타그램</option><option value="x">X</option><option value="th">스레드</option></select></label>
       <label class="f" for="ac-user" style="flex:1 1 200px">계정 이름 (@ 빼고)<input id="ac-user" type="text" maxlength="30" autocomplete="off" placeholder="예: wevape.test"></label>
       <button class="pill line press fade" id="ac-allow" type="button" style="height:48px">허용 계정 더하기</button>
     </div>
@@ -757,7 +762,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 'use strict';
 var API = 'https://script.google.com/macros/s/AKfycbwTZJfhjnUOq4BaokmmMZ_d-XrDRUPYqJd0zOaskXe4WObqy1s49JpONhKe21VpdVhn/exec';
 var KINDS = ['안내', '정보형', '질문형', '현장형', '제품'];
-var SNS_ICON = { ig: 'IG', x: 'X' };
+var SNS_ICON = { ig: 'IG', x: 'X', th: '@' };
 var S = { auto: null, who: '', posts: [], code: '', conns: [], tab: 'home', photos: [], result: null, cand: 0, on: {}, busy: false, spent: 0, priced: true, memoUsed: '', seen: [] };
 function $(id) { return document.getElementById(id); }
 function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
@@ -1386,7 +1391,7 @@ function renderChans() {
   $('send').textContent = n ? '올리기 · ' + n + '곳' : '내보낼 곳을 골라 주세요';
 }
 function copyText() {
-  var parts = []; if (S.on.ig) parts.push($('ig-text').value); if (S.on.x) parts.push($('x-text').value);
+  var parts = []; if (S.on.ig) parts.push($('ig-text').value); if (S.on.x) parts.push($('x-text').value); if (S.on.th) parts.push($('th-text').value);
   var t = parts.join('\n\n———\n\n');
   return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
 }
@@ -1394,7 +1399,7 @@ function reallySend(confirmed, caught) {
   /* 사진을 보관하고 기록 시트에 넣은 다음, 고른 곳에 실제로 올린다 */
   var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; });
   busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다'); S.sent = false; flow(3, '기록에 넣고 올리는 중입니다');
-  call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), kind: d.kind, memo: S.memoUsed, by: S.who, imageIds: S.photos.filter(function (p) { return p.ai && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+  call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, imageIds: S.photos.filter(function (p) { return p.ai && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
     score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
     .then(function (r) { barSay('기록에 넣었습니다. 지금 올리는 중입니다'); return call('post_publish', { id: r.id, by: S.who }); })
     .then(function (r) {
@@ -1412,6 +1417,7 @@ $('send').onclick = function () {
   if (!S.result) return; var n = connected().filter(function (c) { return S.on[c.sns]; }).length; if (!n) return;
   var c = counts();
   if ((S.on.x && c.xOver) || (S.on.ig && c.igOver)) { barSay('글자 수나 해시태그 수를 먼저 맞춰 주세요', true); beep('warn'); return; }
+  if (S.on.th && thOn() && (!$('th-text').value.trim() || thCount())) { barSay('스레드 글이 비었거나 500자를 넘었습니다', true); beep('warn'); return; }
   if (!S.result.product) return reallySend(false, '');
   var caught = []; var np = S.photos.filter(function (p) { return p.product; }).length;
   if (np) caught.push('제품 사진 ' + np + '장'); if (S.result.candidates[S.cand].mentionsProduct) caught.push('글 안의 제품 이름'); if (!caught.length) caught.push('제품 글로 분류됨');
@@ -1958,7 +1964,7 @@ $('bt-save').onclick = function () {
 function loadAcct() { return call('acct_list').then(renderAcct).catch(function (e) { $('acct').innerHTML = '<div class="small" style="color:var(--bad)">' + esc(e.message) + '</div>'; }); }
 function renderAcct(d) {
   var box = $('acct'); box.innerHTML = '';
-  ['ig', 'x'].forEach(function (k) {
+  ['ig', 'x', 'th'].forEach(function (k) {
     var a = d[k]; if (!a) return;
     var g = el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:16px">' + esc(a.name) + '</b><span class="small">지금 쓰는 계정 ' + (a.active ? '@' + esc(a.active) : '없음') + ' · 허용 계정 ' + (a.allowed.length ? a.allowed.map(function (u) { return '@' + esc(u); }).join(', ') : '없음') + '</span></div>');
     if (!a.list.length) g.appendChild(el('div', { class: 'small' }, '보관된 계정이 없습니다. 한 번 연결하면 여기에 들어옵니다.'));
@@ -2036,6 +2042,30 @@ function renderCands() {
 $('candrow').onclick = function (e) { var b = e.target.closest('button'); if (!b || !S.result || S.busy) return; S.cand = +b.dataset.i; showResult(); beep(); };
 var _showResult = showResult;
 showResult = function () { _showResult(); renderCands(); };
+
+/* ── 19판: 스레드 — 연결되어 있으면 세 번째 미리보기 칸에 반말 글을 옮겨 둔다 ── */
+function thOn() { return connected().some(function (c) { return c.sns === 'th'; }) && !!S.on.th; }
+function thCount() { var n = $('th-text').value.length; $('th-count').textContent = n + ' / 500'; $('th-count').style.color = n > 500 ? 'var(--bad)' : ''; return n > 500; }
+function thFill(force) {
+  var card = $('th-card'); card.hidden = !thOn(); if (card.hidden || !S.result) return;
+  var c = S.result.candidates[S.cand];
+  if (c.th && !force) { $('th-text').value = c.th; thCount(); return; }
+  if (!force && S.thAsk === S.result && S.thCand === S.cand) return;
+  S.thAsk = S.result; S.thCand = S.cand;
+  var ask = S.cand, src = $('ig-text').value || c.ig || c.x; $('th-text').value = ''; $('th-text').placeholder = '스레드 말투로 옮기는 중입니다'; $('th-redo').disabled = true;
+  call('th_write', { ig: src }).then(function (r) {
+    if (!S.result || S.cand !== ask) return; S.result.candidates[ask].th = r.th; $('th-text').value = r.th; thCount();
+    if (r.flags && r.flags.length) barSay('스레드 글 점검에 걸린 표현: ' + r.flags.join(', '), true);
+  }).catch(function (e) { $('th-text').placeholder = '스레드 글을 만들지 못했습니다: ' + e.message; }).then(function () { $('th-redo').disabled = false; });
+}
+$('th-text').oninput = function () { if (S.result) S.result.candidates[S.cand].th = $('th-text').value; thCount(); };
+$('th-redo').onclick = function () { thFill(true); };
+var _showResult19 = showResult;
+showResult = function () { _showResult19(); thFill(false); };
+var _renderChans19 = renderChans;
+renderChans = function () { _renderChans19(); if (S.result) thFill(false); else $('th-card').hidden = !thOn(); };
+var _renderConns19 = renderConns;
+renderConns = function () { _renderConns19(); var t = S.conns.filter(function (c) { return c.sns === 'th'; })[0]; $('th-name').textContent = t && t.username ? '@' + t.username : '스레드'; };
 </script>
 </body>
 </html>
