@@ -689,6 +689,12 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
     <input id="a-logo-files" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div class="shopgrid" id="a-logo-list" style="margin-top:0"></div>
   </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px" id="a-close-card">
+    <div><h2>모든 글 마지막 장</h2><div class="small" style="margin-top:4px">여기 넣은 이미지(가장 최근 1장)를 모든 글의 맨 끝 장으로 붙여 올립니다. 인스타그램·스레드는 묶음 글 끝에, X는 사진 글이고 사진이 3장 이하일 때만 붙습니다. 영상 글의 X에는 붙지 않습니다. 업로드용 1080×1350 이미지를 그대로 넣어 주세요.</div></div>
+    <button class="drop vdrop press fade" id="a-close-add" type="button"><span style="font-size:15px;font-weight:700">마지막 장 이미지 넣기</span><span style="font-size:12px;color:var(--mute)">끌어다 놓기 · 눌러서 고르기</span></button>
+    <input id="a-close-files" type="file" accept="image/png,image/jpeg" hidden>
+    <div class="shopgrid" id="a-close-list" style="margin-top:0"></div>
+  </div>
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div><h2>제품 사진</h2><div class="small" style="margin-top:4px">제품 안내문을 만들 때 골라 씁니다. 제품이 들어간 글과 이미지는 자동으로 올라가지 않고, 사람이 확인 창을 눌러야 올라갑니다.</div></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
@@ -2272,6 +2278,40 @@ $('v-send').onclick = function () {
   if (t.indexOf('th') >= 0 && (!$('v-th').value.trim() || $('v-th').value.length > 500)) return say('v-sendmsg', '스레드 글이 비었거나 500자를 넘었습니다.', true);
   return vSendClick20.call(this);
 };
+</script>
+<script>
+/* ── 22판: 모든 글 마지막 장 — 설정 카드, 원본 그대로 보관, 미리보기 이름표 ── */
+function keepFile(file) {                                   /* 업로드용으로 만든 이미지는 다시 줄이지 않고 그대로 보낸다 (5MB까지) */
+  return new Promise(function (res, rej) {
+    if (file.size > 5 * 1024 * 1024) return rej(new Error('이미지가 너무 큽니다 (5MB까지)'));
+    var r = new FileReader(); r.onload = function () { var d = String(r.result); res({ mediaType: /png/.test(file.type) ? 'image/png' : 'image/jpeg', data: d.split(',')[1] }); };
+    r.onerror = function () { rej(new Error('파일을 읽지 못했습니다: ' + file.name)); }; r.readAsDataURL(file);
+  });
+}
+function drawClosing() {
+  var box = $('a-close-list'); if (!box) return; box.innerHTML = '';
+  var list = (AS.items || []).filter(function (x) { return x.kind === '마지막 장'; });
+  S.closing = list[0] || null; closingTags();
+  if (!list.length) { box.appendChild(el('div', { class: 'small' }, '아직 넣은 이미지가 없습니다. 넣기 전까지는 마지막 장을 붙이지 않습니다.')); return; }
+  list.forEach(function (x, i) {
+    var it = el('div', { class: 'shopitem' }, '<button class="ph press" type="button" aria-label="크게 보기"><img loading="lazy" alt="마지막 장" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.fileId) + '&sz=w600"></button>' +
+      '<div class="small" style="font-weight:700;color:var(--ink)">' + (i === 0 ? '지금 붙는 이미지' : '예전 이미지') + '</div><div class="row"><span style="flex:1"></span><button class="pill line press fade" type="button" style="height:36px;font-size:12px">빼기</button></div>');
+    it.querySelector('.ph').onclick = function () { viewUrl('https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.fileId) + '&sz=w1600', '모든 글 마지막 장'); };
+    it.querySelector('.pill').onclick = function () { assetCall('asset_drop', { id: x.id }, '뺐습니다.'); };
+    box.appendChild(it);
+  });
+}
+function closingTags() {
+  var on = !!S.closing;
+  var ig = $('v-ig-kind'); if (ig && V) ig.textContent = (V.post && V.post.length ? '영상 + 사진 ' + V.post.length + '장' : '영상') + (on ? ' + 마지막 장 묶음' : (V.post && V.post.length ? ' 묶음' : ' · 릴스'));
+}
+var renderAssetsBase22 = renderAssets;
+renderAssets = function (d) { renderAssetsBase22(d); drawClosing(); };
+var vCountsBase22 = vCounts; vCounts = function () { vCountsBase22(); closingTags(); };
+$('a-close-add').onclick = function () { $('a-close-files').click(); };
+$('a-close-files').onchange = function () { assetUpload(this, $('a-close-add'), '마지막 장', { name: '모든 글 마지막 장' }, keepFile); };
+dropZone($('a-close-add'), function (fl) { var dt = new DataTransfer(); [].forEach.call(fl, function (f) { if (/^image\//.test(f.type)) dt.items.add(f); }); $('a-close-files').files = dt.files; $('a-close-files').onchange(); });
+loadAssets();
 </script>
 </body>
 </html>
