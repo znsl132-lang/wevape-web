@@ -431,6 +431,11 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 .rtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:none}.rmode{display:flex;gap:6px}.rmode .pill{height:36px;font-size:13px}
 .ropt .vt{font-size:12px;font-weight:800;color:var(--ok)}.ropt .hold{font-size:12px;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:6px 8px;line-height:1.5}
 .rbox .chk{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:10px 12px}.rbox .chk input{width:20px;height:20px}
+.rlist,.rview{display:flex;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;min-width:0;max-width:100%}.rview[hidden],.rlist[hidden]{display:none!important}
+.rhead{display:flex;gap:10px;align-items:center;flex:none;contain:inline-size}.rhead>*{min-width:0}.rhead h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rcards{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;flex:1 1 auto}
+.rcard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;background:var(--bg);width:100%}
+.rcard:hover{background:var(--soft)}.rcard b{font-size:15px}.rcard .s{font-size:13px;color:var(--sub);line-height:1.5}.rcard .m{font-size:12px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.rmsg,.typing i{animation:none}}
 </style>
 </head>
@@ -660,11 +665,17 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
   <div class="head"><div><h1>에이전트 실</h1><div class="lead">주제를 던지면 조사·기획·제작·검수 담당이 차례로 의견을 냅니다. 나온 방향을 골라 「이걸로 만들기」를 누르면 검토함에 들어갑니다</div></div></div>
   <div class="room">
     <div class="card talk">
-      <div class="rooms" id="rooms"><button class="pill dark press fade" id="roomnew" type="button">새 회의</button></div><div class="rtop"><div class="rmode" role="group" aria-label="회의 방식"><button class="pill dark press fade" type="button" data-mode="quick" aria-pressed="true">빠른 회의</button><button class="pill line press fade" type="button" data-mode="debate" aria-pressed="false">토론 회의</button></div><span class="small" id="modeline">한 번에 네 의견 · 30초쯤 · 회의는 모두 저장됩니다</span></div>
+      <div id="rlist" class="rlist">
+        <div class="rhead"><div style="flex:1"><h2>회의 목록</h2><div class="small">회의는 모두 저장되고, 대화를 요약한 제목으로 남습니다. 눌러서 이어 갈 수 있습니다</div></div><button class="pill dark press fade" id="roomnew" type="button">새 회의 열기</button></div>
+        <div id="roomcards" class="rcards"><div class="empty">불러오는 중입니다</div></div>
+      </div>
+      <div id="rview" class="rview" hidden>
+      <div class="rhead"><button class="pill line press fade" id="roomleave" type="button" aria-label="회의 목록으로 나가기"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>나가기</button><div style="min-width:0;flex:1"><h2 id="rtitle">새 회의</h2><div class="small" id="rsum"></div></div></div><div class="rtop"><div class="rmode" role="group" aria-label="회의 방식"><button class="pill dark press fade" type="button" data-mode="quick" aria-pressed="true">빠른 회의</button><button class="pill line press fade" type="button" data-mode="debate" aria-pressed="false">토론 회의</button></div><span class="small" id="modeline">한 번에 네 의견 · 30초쯤 · 회의는 모두 저장됩니다</span></div>
       <div class="msgs" id="msgs" aria-live="polite"><div class="empty">주제를 던져 보세요. 예: 「연말에 댓글 많이 달릴 참여형 뭐가 좋을까?」</div></div>
       <div id="optwrap" hidden style="display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%"><div class="optbar"><h2 id="opttitle">나온 방향</h2><button class="pill soft press fade" id="opttog" type="button" aria-expanded="true" style="height:34px;font-size:12px">접기</button></div><div class="ropts" id="opts"></div></div>
       <div class="composer"><label class="f" for="roomtext" style="flex:1"><span class="sr" style="position:absolute;left:-9999px">회의에 보낼 말</span><textarea id="roomtext" maxlength="1500" placeholder="주제나 질문을 적고 Enter (줄 바꿈은 Shift+Enter). 인스타그램·X 글 링크를 붙이면 열어서 분석합니다 — 인스타그램은 @계정이름도 함께"></textarea></label><button class="big press fade" id="roomsend" type="button">보내기</button></div>
       <div class="say" id="roommsg" role="status"></div>
+      </div>
     </div>
     <div class="side">
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -1022,12 +1033,18 @@ document.addEventListener('click', function (ev) {
 /* ── 에이전트 실 · 검토함 · 팀 (25판) ── */
 var WHO_CLS = { '조사': 'r1', '기획': 'r2', '제작': 'r3', '검수': 'r4' };
 S.room = '';
-function loadRoom() { roomGet(S.room); loadTeam(); call('team_notes').then(function (d) { if (!$('tnotes').value) $('tnotes').value = d.notes; }).catch(function () {}); }
+function roomListLoad() { return call('room_list').then(function (d) {
+  var box = $('roomcards'); box.innerHTML = '';
+  if (!d.rooms.length) box.appendChild(el('div', { class: 'empty' }, '아직 회의가 없습니다. 「새 회의 열기」를 눌러 주제를 던져 보세요.'));
+  d.rooms.forEach(function (r) { var c = el('button', { class: 'rcard press fade', type: 'button' }, '<b>' + esc(r.title) + '</b>' + (r.summary ? '<span class="s">' + esc(r.summary) + '</span>' : '') + '<span class="m">' + esc(String(r.last).slice(5, 16)) + ' 마지막 대화 · 말 ' + r.n + '개</span>'); c.onclick = function () { openRoom(r.room); }; box.appendChild(c); });
+}).catch(function (e) { $('roomcards').innerHTML = ''; $('roomcards').appendChild(el('div', { class: 'empty' }, esc(e.message))); }); }
+function showRoomView(on) { $('rlist').hidden = on; $('rview').hidden = !on; }
+function openRoom(id) { S.room = id; showRoomView(true); $('rtitle').textContent = '불러오는 중'; $('rsum').textContent = ''; $('msgs').innerHTML = ''; $('optwrap').hidden = true; return roomGet(id); }
+function loadRoom() { if (S.room) openRoom(S.room); else { showRoomView(false); roomListLoad(); } loadTeam(); call('team_notes').then(function (d) { if (!$('tnotes').value) $('tnotes').value = d.notes; }).catch(function () {}); }
 function roomGet(room) { return call('room_get', { room: room || '' }).then(renderRoom).catch(function (e) { say('roommsg', e.message, true); }); }
 function renderRoom(d) {
   S.room = d.room || '';
-  var rb = $('rooms'); [].slice.call(rb.querySelectorAll('[data-room]')).forEach(function (n) { n.remove(); });
-  d.rooms.forEach(function (r) { var b = el('button', { class: 'pill line press fade', type: 'button', 'data-room': r.room, 'aria-current': r.room === S.room ? 'true' : 'false', title: r.title }, esc(String(r.at).slice(5, 16)) + ' · ' + esc(String(r.title).slice(0, 14))); b.onclick = function () { roomGet(r.room); }; rb.appendChild(b); });
+  $('rtitle').textContent = d.title || (d.messages.length ? String(d.messages[0].say).replace(/^\[토론 회의\]\s*/, '').slice(0, 24) : '새 회의'); $('rsum').textContent = d.summary || (d.messages.length ? '' : '주제를 던지면 회의가 시작되고, 대화를 요약한 제목으로 목록에 남습니다');
   var box = $('msgs'); box.innerHTML = '';
   if (!d.messages.length) box.appendChild(el('div', { class: 'empty' }, '주제를 던져 보세요. 예: 「연말에 댓글 많이 달릴 참여형 뭐가 좋을까?」'));
   d.messages.forEach(function (m) { box.appendChild(msgEl(m)); });
@@ -1068,7 +1085,8 @@ S.mode = 'quick';
 }; });
 $('opttog').onclick = function () { var o = $('opts'), open = o.hidden; o.hidden = !open; this.textContent = open ? '접기' : '펼치기'; this.setAttribute('aria-expanded', open ? 'true' : 'false'); };
 $('roomtext').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); roomSend(); } });
-$('roomnew').onclick = function () { S.room = ''; renderRoom({ room: '', rooms: [], messages: [], options: [] }); roomGet('__new__').then(function () { S.room = ''; }); $('roomtext').focus(); };
+$('roomnew').onclick = function () { S.room = ''; showRoomView(true); renderRoom({ room: '', rooms: [], messages: [], options: [] }); $('roomtext').focus(); };
+$('roomleave').onclick = function () { S.room = ''; showRoomView(false); say('roommsg', ''); roomListLoad(); };
 function loadTeam() { return call('team_list').then(renderTeam).catch(function (e) { say('teammsg', e.message, true); }); }
 function renderTeam(d) {
   var sw = $('teamsw'); sw.setAttribute('aria-pressed', d.on ? 'true' : 'false'); sw.textContent = d.on ? '팀 자동 켜짐' : '팀 자동 꺼짐'; sw.className = 'pill press fade ' + (d.on ? 'dark' : 'line');
