@@ -2434,6 +2434,7 @@ function openPreview(p) {
   var d = openDlg('<div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1"><h3>올리기 전 미리보기</h3><div class="small" style="margin-top:4px">곳마다 실제로 올라가는 장 순서와 글입니다. 화살표로 넘겨 보세요. 실제 화면과 글자 모양은 조금 다를 수 있습니다.</div></div><button class="pill line press fade" type="button" data-close data-first>닫기</button></div>' +
     '<div class="pvwgrid">' + ig + xx + (connected().some(function (c) { return c.sns === 'th'; }) ? th : '') + '</div>', '올리기 전 미리보기');
   d.classList.add('pvw'); d.querySelector('[data-close]').onclick = closeDlg; wireCar(d);
+  [].forEach.call(d.querySelectorAll('video'), function (v) { var go1 = function () { try { if (v.currentTime < 0.05) v.currentTime = Math.min(1.5, (v.duration || 4) * 0.25); } catch (e) {} }; if (v.readyState >= 1) go1(); else v.addEventListener('loadedmetadata', go1); });   /* 첫 장면이 검은 화면이어도 내용이 보이게 */
 }
 function previewVideo() {
   if (!V.id) return toast('영상을 먼저 넣어 주세요');
