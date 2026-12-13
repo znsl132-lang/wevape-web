@@ -555,9 +555,9 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
             <div class="pvf"><span id="x-flag"></span><span id="x-count"></span></div>
           </div>
           <div class="pvc x th" id="th-card" hidden>
-            <div class="pvh"><span class="who"><span class="av"></span><b id="th-name">스레드</b></span><small>스레드 · 반말</small></div>
-            <textarea id="th-text" aria-label="스레드 글 고치기" placeholder="스레드 말투로 옮기는 중입니다"></textarea>
-            <div class="pvf"><button class="pill soft press fade" id="th-redo" type="button" style="height:32px;font-size:12px">스레드 말투로 다시 옮기기</button><span id="th-count"></span></div>
+            <div class="pvh"><span class="who"><span class="av"></span><b id="th-name">스레드</b></span><small>스레드 · 인스타그램과 같은 말투</small></div>
+            <textarea id="th-text" aria-label="스레드 글 고치기" placeholder="인스타그램 글에서 해시태그를 빼고 채웁니다"></textarea>
+            <div class="pvf"><button class="pill soft press fade" id="th-redo" type="button" style="height:32px;font-size:12px">인스타그램 글로 다시 채우기</button><span id="th-count"></span></div>
           </div>
         </div>
         <div id="notes" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -642,9 +642,9 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
         <div class="pvf"><span></span><span id="v-x-count"></span></div>
       </div>
       <div class="pvc x th" id="v-th-card">
-        <div class="pvh"><span class="who"><span class="av"></span><b>스레드</b></span><small>스레드 · 발랄한 요체</small></div>
-        <textarea id="v-th" class="grow" aria-label="스레드 글" placeholder="인스타그램 글을 스레드 말투로 옮겨 넣습니다"></textarea>
-        <div class="pvf"><button class="pill soft press fade" id="v-th-redo" type="button" style="height:32px;font-size:12px">스레드 말투로 다시 옮기기</button><span id="v-th-count"></span></div>
+        <div class="pvh"><span class="who"><span class="av"></span><b>스레드</b></span><small>스레드 · 인스타그램과 같은 말투</small></div>
+        <textarea id="v-th" class="grow" aria-label="스레드 글" placeholder="인스타그램 글에서 해시태그를 빼고 채웁니다"></textarea>
+        <div class="pvf"><button class="pill soft press fade" id="v-th-redo" type="button" style="height:32px;font-size:12px">인스타그램 글로 다시 채우기</button><span id="v-th-count"></span></div>
       </div>
     </div>
     <div class="vsend">
@@ -1160,7 +1160,7 @@ function addFiles(list) {
 /* 사진을 화면 가득 크게 본다. 바깥이나 닫기를 누르거나 Esc 로 닫는다 */
 /* AI로 만든 이미지·영상이 들어간 글은 맨 아래에 표시 문구를 붙인다 (인스타그램·X 는 자동으로 붙여 주지 않는다) */
 var AI_IMG = '* 본 컨텐츠는 AI로 제작한 이미지 입니다.', AI_VID = '* 본 컨텐츠는 AI로 제작한 영상 입니다.';
-function hasAiPhoto() { return S.photos.some(function (p) { return p.ai; }); }
+function hasAiPhoto() { return S.photos.some(function (p) { return p.ai && p.tag !== '안내문'; }); }   /* 21판: 안내문(POP)은 AI로 만들어도 오인할 소지가 없어 표시를 붙이지 않는다 (담당자 판단 12-13) */
 function aiMark(text, on, line) { text = String(text || '').replace(/\s+$/, ''); return on && text && text.indexOf(line) < 0 ? text + '\n\n' + line : text; }
 function viewPhoto(i) {
   var p = S.photos[i]; if (!p) return; closeDlg();
@@ -2102,7 +2102,7 @@ function thFill(force) {
   if (c.th && !force) { $('th-text').value = c.th; thCount(); return; }
   if (!force && S.thAsk === S.result && S.thCand === S.cand) return;
   S.thAsk = S.result; S.thCand = S.cand;
-  var ask = S.cand, src = $('ig-text').value || c.ig || c.x; $('th-text').value = ''; $('th-text').placeholder = '스레드 말투로 옮기는 중입니다'; $('th-redo').disabled = true;
+  var ask = S.cand, src = $('ig-text').value || c.ig || c.x; $('th-text').value = ''; $('th-text').placeholder = '인스타그램 글로 채우는 중입니다'; $('th-redo').disabled = true;
   call('th_write', { ig: src }).then(function (r) {
     if (!S.result || S.cand !== ask) return; S.result.candidates[ask].th = r.th; $('th-text').value = r.th; thCount();
     if (r.flags && r.flags.length) barSay('스레드 글 점검에 걸린 표현: ' + r.flags.join(', '), true);
@@ -2127,7 +2127,7 @@ function growFit(t) { if (!t || t.offsetParent === null) return; t.style.height 
 var GROW_IDS = ['ig-text', 'x-text', 'th-text', 'v-ig', 'v-x', 'v-th'], growSeen = {};
 GROW_IDS.forEach(function (id) { var t = $(id); if (!t) return; t.classList.add('grow'); t.addEventListener('input', function () { growFit(t); vCounts(); }); });
 setInterval(function () { GROW_IDS.forEach(function (id) { var t = $(id); if (!t) return; var k = t.value.length + ':' + t.clientWidth; if (growSeen[id] !== k) { growSeen[id] = k; growFit(t); if (/^v-/.test(id)) vCounts(); } }); }, 250);
-(function () { var sm = document.querySelector('#th-card .pvh small'); if (sm) sm.textContent = '스레드 · 발랄한 요체'; })();
+(function () { var sm = document.querySelector('#th-card .pvh small'); if (sm) sm.textContent = '스레드 · 인스타그램과 같은 말투'; })();
 
 function vCounts() {
   var ig = $('v-ig').value, xl = xLen($('v-x').value), th = $('v-th').value.length, tags = (ig.match(/#[^\s#]+/g) || []).length;
@@ -2232,7 +2232,7 @@ function vFrames() {
 function vThWrite() {
   var ig = $('v-ig').value.trim(); if (!ig) return Promise.resolve();
   if (!connected().some(function (c) { return c.sns === 'th'; })) return Promise.resolve();
-  $('v-th').value = ''; $('v-th').placeholder = '스레드 말투로 옮기는 중입니다';
+  $('v-th').value = ''; $('v-th').placeholder = '인스타그램 글로 채우는 중입니다';
   return call('th_write', { ig: aiMark(ig, $('v-ai').checked, AI_VID) }).then(function (d) { $('v-th').value = d.th; vCounts(); })
     .catch(function (e) { say('v-writemsg', '스레드 글: ' + e.message, true); });
 }
@@ -2248,7 +2248,7 @@ $('v-write').onclick = function () {
     return call('make_write', { photos: photos, seen: [], memo: memo, feedback: '' });
   }).then(function (w) {
     $('v-ig').value = w.candidates[0].ig; $('v-x').value = w.candidates[0].x; vCounts();
-    say('v-writemsg', '인스타그램·X 글을 썼습니다. 스레드 글을 옮기는 중입니다.');
+    say('v-writemsg', '인스타그램·X 글을 썼습니다. 스레드 칸을 채우는 중입니다.');
     return vThWrite();
   }).then(function () { if (b.disabled) { say('v-writemsg', '초안을 뽑았습니다. 아래 세 칸을 읽고 고쳐 주세요.'); beep('done'); } })
     .catch(function (e) { say('v-writemsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
