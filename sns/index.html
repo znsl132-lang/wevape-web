@@ -234,6 +234,12 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 .bnv .bigpic img{max-width:100%;max-height:420px;object-fit:contain;display:block}
 .bnv .orig{font-size:14px;line-height:1.75;white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px 14px;max-height:280px;overflow:auto}
 .bnv h4{margin:0;font-size:14px;font-weight:800}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sumc{background:var(--bg);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.65}
+.sumc h3{margin:0;font-size:16px}
+.sumc dt{font-size:12px;font-weight:800;color:var(--mute)}
+.sumc dd{margin:0}
+.sumc ul{margin:0;padding-left:18px}
 .kbar{display:grid;grid-template-columns:120px 1fr 56px;gap:10px;align-items:center;font-size:13px}
 .kbar i{display:block;height:10px;border-radius:5px;background:#D9DDE4}
 .kbar i.top{background:var(--yel)}
@@ -632,13 +638,19 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
       <label class="f" for="bn-n" style="flex:0 1 140px">몇 건<select id="bn-n"><option>10</option><option selected>20</option><option>30</option></select></label>
       <button class="big press fade" id="bn-go" type="button" style="flex:1 1 220px">지금 조사하기</button>
     </div>
-    <div class="small">X 글은 읽을 때마다 1건에 약 0.005달러, 정리는 5건에 약 0.06달러가 듭니다. 인스타그램 읽기는 요금이 없습니다.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;border-top:1px solid var(--hair);padding-top:14px">
+      <div style="flex:1 1 100%"><h2 style="font-size:16px">회사마다 전체 조사</h2><div class="small" style="margin-top:4px">조사 대상 회사마다 최근 글을 정한 수만큼 모두 모아 정리하고, 끝나면 회사별로 무엇을 어떻게 올리는지 요약합니다</div></div>
+      <label class="f" for="bb-per" style="flex:0 1 160px">회사마다<select id="bb-per"><option value="5">최근 5개</option><option value="10" selected>최근 10개</option><option value="25">최근 25개</option></select></label>
+      <button class="big press fade" id="bb-go" type="button" style="flex:1 1 220px">회사마다 조사하고 요약</button>
+    </div>
+    <div class="small">X 글은 읽을 때마다 1건에 약 0.005달러, 정리는 5건에 약 0.06달러, 회사별 요약은 한 번에 약 0.1달러가 듭니다. 인스타그램 읽기는 요금이 없습니다.</div>
     <div class="say" id="bn-msg" role="status"></div>
     <div class="small" id="bn-err" style="color:var(--bad)"></div>
   </div>
   <div class="grid3" id="bn-kpi" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+  <div class="card" id="bn-sum" style="display:flex;flex-direction:column;gap:14px" hidden></div>
   <div class="card" id="bn-kinds" style="display:flex;flex-direction:column;gap:10px" hidden></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap" id="bn-filter"><button class="pill soft press fade" type="button" data-f="all" aria-pressed="true">전체</button><button class="pill soft press fade" type="button" data-f="대형 브랜드" aria-pressed="false">대형 브랜드</button><button class="pill soft press fade" type="button" data-f="해시태그 인기" aria-pressed="false">해시태그 인기</button><button class="pill soft press fade" type="button" data-f="X 인기" aria-pressed="false">X 인기</button><button class="pill soft press fade" type="button" data-f="used" aria-pressed="false">참고함 · 줄 세움</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" id="bn-filter"><button class="pill soft press fade" type="button" data-f="all" aria-pressed="true">전체</button><button class="pill soft press fade" type="button" data-f="대형 브랜드" aria-pressed="false">대형 브랜드</button><button class="pill soft press fade" type="button" data-f="해시태그 인기" aria-pressed="false">해시태그 인기</button><button class="pill soft press fade" type="button" data-f="X 인기" aria-pressed="false">X 인기</button><button class="pill soft press fade" type="button" data-f="used" aria-pressed="false">참고함 · 줄 세움</button><label for="bn-co" style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--sub)">회사<select id="bn-co" style="height:40px;border-radius:999px;border:1px solid var(--line);padding:0 12px;font:inherit;background:#fff"><option value="">전체</option></select></label></div>
   <div class="bngrid" id="bn-list"><div class="empty">불러오는 중입니다</div></div>
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div><h2>실시간 검색어 기록</h2><div class="small" style="margin-top:4px">매일 새벽 구글 실시간 검색어를 쌓습니다. 주제 제안이 이 기록을 참고합니다</div></div><button class="pill line press fade" id="tr-save" type="button">오늘 것 받기</button></div>
@@ -1740,11 +1752,13 @@ function renderBench() {
   kb.innerHTML = '<div><h2>종류별 반응 · 평소 대비</h2><div class="small" style="margin-top:4px">대형 브랜드 게시물이 그 계정의 평소(최근 25개 가운데값)보다 몇 배 반응했는지의 평균입니다. 표본이 5건 아래인 종류는 참고만 하세요</div></div>' +
     d.kinds.map(function (k, i) { return '<div class="kbar"><span>' + esc(k.kind) + ' <small style="color:var(--mute)">' + k.n + '건</small></span><i class="' + (i === 0 ? 'top' : '') + '" style="width:' + Math.max(4, Math.round(k.ratio / (mx || 1) * 100)) + '%"></i><b>' + k.ratio + '배</b></div>'; }).join('');
   [].forEach.call(document.querySelectorAll('#bn-filter button'), function (b) { b.setAttribute('aria-pressed', b.dataset.f === BN.f ? 'true' : 'false'); b.className = 'pill ' + (b.dataset.f === BN.f ? 'dark' : 'soft') + ' press fade'; });
-  var list = d.items.filter(function (x) { return BN.f === 'all' || (BN.f === 'used' ? x.status === '참고함' || x.status === '줄 세움' : x.cat === BN.f); }), box = $('bn-list');
+  var co = $('bn-co'), cos = []; d.items.forEach(function (x) { if (x.cat === '대형 브랜드') { var n = bnBrand(x.account); if (cos.indexOf(n) < 0) cos.push(n); } });
+  var keep = co.value; co.innerHTML = '<option value="">전체</option>' + cos.sort().map(function (n) { return '<option' + (n === keep ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  var list = d.items.filter(function (x) { return (BN.f === 'all' || (BN.f === 'used' ? x.status === '참고함' || x.status === '줄 세움' : x.cat === BN.f)) && (!co.value || bnBrand(x.account) === co.value); }), box = $('bn-list');
   box.innerHTML = '';
   if (!list.length) box.appendChild(el('div', { class: 'empty' }, d.total ? '<b>이 조건에 맞는 조사가 없습니다</b>다른 걸러 보기를 눌러 보세요.' : '<b>아직 조사한 글이 없습니다</b>「지금 조사하기」를 누르면 대형 브랜드와 인기 글을 모아 여기에 쌓습니다.'));
   list.forEach(function (it) { box.appendChild(bnCard(it)); });
-  renderTrends(d.trends || []); renderTargets();
+  renderTrends(d.trends || []); renderTargets(); renderSummary(d.summary);
 }
 function bnCard(it) {
   var pend = it.status === '분석 전', tag = it.status === '참고함' || it.status === '줄 세움' ? ' · <b style="color:var(--ok)">' + esc(it.status) + '</b>' : '';
@@ -1800,6 +1814,41 @@ function benchUse(it) {
   call('bench_mark', { id: it.id, action: 'use', by: S.who }).catch(function () {});
 }
 $('benchchipx').onclick = function () { S.benchId = ''; $('benchchip').hidden = true; };
+function bnBrand(acct) { return String(acct || '').split(' @')[0].replace(/\s+X$/, '').trim(); }
+$('bn-co').onchange = function () { renderBench(); };
+function renderSummary(sm) {
+  var box = $('bn-sum'); box.hidden = !sm; if (!sm) return;
+  var s = sm.data || {}, li = function (a) { return (a || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join(''); };
+  box.innerHTML = '<div><h2>회사별 요약</h2><div class="small" style="margin-top:4px">' + esc(sm.at || '') + ' 기준 · 2026-04-24 이후 글 · 정리된 대형 브랜드 글만 묶었습니다</div></div>' +
+    '<div style="font-size:14.5px;line-height:1.75;background:#FFF8DB;border-radius:14px;padding:14px">' + esc(s.overall || '') + '</div>' +
+    '<div class="sumgrid">' + (s.brands || []).map(function (b) {
+      var n = s.counts && s.counts[b.name];
+      return '<div class="sumc"><h3>' + esc(b.name) + (n ? ' <small style="font-size:12px;color:var(--mute);font-weight:700">' + n + '개</small>' : '') + '</h3><dl style="margin:0;display:flex;flex-direction:column;gap:6px">' +
+        '<dt>주로 올리는 것</dt><dd>' + esc(b.mainly) + '</dd><dt>형식</dt><dd>' + esc(b.formats) + '</dd><dt>잘 된 글의 공통점</dt><dd>' + esc(b.winners) + '</dd>' +
+        '<dt>우리가 가져올 것</dt><dd><ul>' + li(b.borrow) + '</ul></dd>' + (b.avoid ? '<dt>피할 것</dt><dd style="color:var(--bad)">' + esc(b.avoid) + '</dd>' : '') + '</dl></div>';
+    }).join('') + '</div>';
+}
+/* 정리 여러 갈래로 나눠 동시에 (한 갈래 5개씩) */
+function analyzeParallel(ids, lanes, onStep) {
+  var total = ids.length, done = 0, queue = ids.slice();
+  var lane = function () { if (!queue.length) return Promise.resolve(); var part = queue.splice(0, 5);
+    return call('bench_analyze', { ids: part }).catch(function () { return null; }).then(function () { done += part.length; onStep(done, total); return lane(); }); };
+  var ps = []; for (var i = 0; i < lanes; i++) ps.push(lane()); return Promise.all(ps);
+}
+$('bb-go').onclick = function () {
+  if (BN.running) return; var b = this, per = +$('bb-per').value; BN.running = true; b.disabled = true; $('bn-go').disabled = true; S.spent = 0; S.priced = true; $('bn-err').textContent = '';
+  say('bn-msg', '회사마다 최근 ' + per + '개씩 모으는 중입니다. 1분쯤 걸립니다.');
+  call('bench_brands', { per: per, by: S.who }).then(function (c) {
+    $('bn-err').textContent = c.errors.length ? '읽지 못한 곳 ' + c.errors.length + '곳 — ' + c.errors.join(' / ') : '';
+    var names = Object.keys(c.counts); say('bn-msg', names.length + '곳에서 새 글 ' + c.ids.length + '개를 모았습니다. 이제 정리합니다.');
+    return loadBench().then(function () {
+      return analyzeParallel(c.ids, 3, function (d, t) { say('bn-msg', '정리하는 중입니다 · ' + d + ' / ' + t + ' — 그림과 글을 보고 무엇을 왜 올렸는지 적습니다.'); });
+    }).then(function () { return BN.d && BN.d.left.length ? analyzeParallel(BN.d.left.slice(), 3, function () {}) : null; });
+  }).then(function () { say('bn-msg', '회사별로 요약하는 중입니다.'); return call('bench_summary', { by: S.who }); })
+    .then(function () { return loadBench(); }).then(function () { say('bn-msg', '회사마다 조사와 요약을 마쳤습니다.' + (S.spent ? ' 약 ' + S.spent.toFixed(2) + '달러.' : '')); beep('done'); $('bn-sum').scrollIntoView({ behavior: 'smooth', block: 'start' }); })
+    .catch(function (e) { say('bn-msg', e.message, true); beep('warn'); })
+    .then(function () { BN.running = false; b.disabled = false; $('bn-go').disabled = false; loadBench(); });
+};
 $('bn-filter').onclick = function (ev) { var b = ev.target.closest('[data-f]'); if (!b) return; BN.f = b.dataset.f; renderBench(); };
 $('bn-reload').onclick = function () { loadBench().then(function () { toast('다시 불러왔습니다'); }); };
 $('bn-auto').onclick = function () {
@@ -1813,14 +1862,14 @@ function analyzeLoop(ids, total) {
   return call('bench_analyze', { ids: part }).then(function () { return loadBench(); }).then(function () { return analyzeLoop(ids, total); });
 }
 $('bn-go').onclick = function () {
-  if (BN.running) return; var b = this, n = +$('bn-n').value; BN.running = true; b.disabled = true; S.spent = 0; S.priced = true; $('bn-err').textContent = '';
+  if (BN.running) return; var b = this, n = +$('bn-n').value; BN.running = true; b.disabled = true; $('bb-go').disabled = true; S.spent = 0; S.priced = true; $('bn-err').textContent = '';
   say('bn-msg', '모으는 중입니다. 회사 계정 · 해시태그 · X 검색을 차례로 읽습니다. 30초~1분 걸립니다.');
   call('bench_collect', { n: n, by: S.who }).then(function (c) {
     $('bn-err').textContent = c.errors.length ? '읽지 못한 곳 ' + c.errors.length + '곳 — ' + c.errors.join(' / ') : '';
     if (!c.ids.length) { say('bn-msg', '새로 모은 글이 없습니다. 이미 모은 글이거나 읽을 수 있는 곳이 없습니다.', true); return; }
     say('bn-msg', c.ids.length + '건을 모았습니다 (대형 브랜드 ' + c.counts.brand + ' · 해시태그 ' + c.counts.tag + ' · X ' + c.counts.x + '). 이제 5건씩 정리합니다.');
     return loadBench().then(function () { return analyzeLoop(c.ids.slice(), c.ids.length); }).then(function () { say('bn-msg', $('bn-msg').textContent + (S.spent ? ' 이번 조사 약 ' + S.spent.toFixed(2) + '달러.' : '')); beep('done'); });
-  }).catch(function (e) { say('bn-msg', e.message, true); beep('warn'); }).then(function () { BN.running = false; b.disabled = false; loadBench(); });
+  }).catch(function (e) { say('bn-msg', e.message, true); beep('warn'); }).then(function () { BN.running = false; b.disabled = false; $('bb-go').disabled = false; loadBench(); });
 };
 function renderTrends(days) {
   var box = $('tr-list');
