@@ -364,6 +364,31 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 .pubstate.on{background:var(--ink);color:#fff}.pubstate.on b{color:var(--yel)}
 .publine{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}.publine.on{color:var(--ok)}
 @media (prefers-reduced-motion:reduce){.pubsw,.pubsw i{transition:none}}
+/* ── 24판: 올리기 전 미리보기 ── */
+.dlg.pvw{width:1120px;padding:24px}
+.pvwgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.pvp{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--sh)}
+.pvp .cap{font-size:12px;font-weight:700;color:var(--mute);padding:10px 14px 0}
+.pvp .hd{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.pvp .hd i{width:34px;height:34px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 3px var(--yel);flex:none}
+.pvp .hd b{font-size:14px}.pvp .hd small{font-size:12px;color:var(--mute);margin-left:4px}
+.car{position:relative;background:#111;aspect-ratio:4/5;overflow:hidden}
+.car .tr{display:flex;height:100%;transition:transform .3s cubic-bezier(.2,0,0,1)}
+.car .sl{flex:0 0 100%;height:100%;display:grid;place-items:center;background:#111}
+.car .sl img,.car .sl video{width:100%;height:100%;object-fit:cover}
+.car .n{position:absolute;right:10px;top:10px;background:rgba(20,25,38,.72);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.car .ar{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:900}
+.car .ar.l{left:8px}.car .ar.r{right:8px}
+.dots{display:flex;gap:4px;justify-content:center;padding:8px 0 0}.dots i{width:6px;height:6px;border-radius:50%;background:#C9CED8}.dots i.on{background:#2F6FED}
+.pvp .tx{padding:10px 14px 14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:keep-all}
+.pvp .tx .tag{color:#2F5FB3}.pvp .tx .more{color:var(--mute);cursor:pointer}
+.pvp .xm{margin:0 14px 14px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.pvp .xm .car{aspect-ratio:auto;max-height:420px}
+.pvp .xm .grid4{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#fff}.pvp .xm .grid4 img{width:100%;aspect-ratio:1;object-fit:cover}
+.pvp .ths{display:flex;gap:8px;overflow-x:auto;padding:0 14px 14px 58px;scroll-snap-type:x mandatory}
+.pvp .ths > *{flex:0 0 62%;width:62%;min-width:0;height:auto;max-height:360px;aspect-ratio:4/5;border-radius:10px;object-fit:cover;background:#111;scroll-snap-align:start}
+.pvp .thtx{padding:0 14px 10px 58px}
+.pvp.off{opacity:.45}
 </style>
 </head>
 <body>
@@ -2367,6 +2392,64 @@ var goBase23 = go;
 go = function (tab) { goBase23(tab); if (tab === 'shop' || tab === 'make' || tab === 'video') loadPub(); };
 setInterval(function () { if (S.code && !document.hidden && S.pub && S.pub.open) loadPub(); }, 60000);
 loadPub();
+</script>
+<script>
+/* ── 24판: 올리기 전 미리보기 — 곳마다 실제로 올라가는 장 순서와 글을 휴대폰 화면처럼 보여 준다 ── */
+function closingSrc() { return S.closing ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(S.closing.fileId) + '&sz=w1080' : ''; }
+function acctName(sns) { var c = (S.conns || []).filter(function (q) { return q.sns === sns; })[0]; return c && c.username ? c.username : ''; }
+function txHtml(t, cut) {
+  var e = esc(t || ''), h = function (x) { return x.replace(/(^|\s)(#[^\s#]+)/g, '$1<span class="tag">$2</span>'); };
+  if (cut && (t || '').length > cut) return h(esc(t.slice(0, cut))) + '<span class="more" data-more> … 더 보기</span><span hidden data-rest>' + h(esc(t.slice(cut))) + '</span>';
+  return h(e);
+}
+function mediaEl(m) { return m.type === 'video' ? '<video src="' + m.src + '" muted playsinline loop controls preload="metadata"></video>' : '<img alt="" src="' + m.src + '">'; }
+function carousel(list) {
+  if (!list.length) return '';
+  return '<div class="car" data-i="0"><div class="tr">' + list.map(function (m) { return '<div class="sl">' + mediaEl(m) + '</div>'; }).join('') + '</div>' +
+    (list.length > 1 ? '<span class="n">1/' + list.length + '</span><button class="ar l press" type="button" aria-label="이전 장">‹</button><button class="ar r press" type="button" aria-label="다음 장">›</button>' : '') + '</div>' +
+    (list.length > 1 ? '<div class="dots">' + list.map(function (m, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '');
+}
+function wireCar(root) {
+  [].forEach.call(root.querySelectorAll('.car'), function (c) {
+    var n = c.querySelectorAll('.sl').length, set = function (i) { i = Math.max(0, Math.min(n - 1, i)); c.dataset.i = i; c.querySelector('.tr').style.transform = 'translateX(' + (-100 * i) + '%)';
+      var b = c.querySelector('.n'); if (b) b.textContent = (i + 1) + '/' + n; var d = c.nextElementSibling; if (d && d.classList.contains('dots')) [].forEach.call(d.children, function (x, k) { x.className = k === i ? 'on' : ''; }); };
+    var l = c.querySelector('.ar.l'), r = c.querySelector('.ar.r'); if (l) l.onclick = function () { set(+c.dataset.i - 1); }; if (r) r.onclick = function () { set(+c.dataset.i + 1); };
+  });
+  [].forEach.call(root.querySelectorAll('[data-more]'), function (m) { m.onclick = function () { m.hidden = true; m.nextElementSibling.hidden = false; }; });
+}
+/* p = { ig, x, th, on:{ig,x,th}, media:[{type,src}] } — 마지막 장과 곳마다의 규칙(인스타 10장, X 영상 1개 또는 사진 4장)을 적용해 보여 준다 */
+function openPreview(p) {
+  var close = closingSrc(), base = p.media.slice(), vid = base.some(function (m) { return m.type === 'video'; });
+  var main = close ? base.slice(0, 9).concat([{ type: 'image', src: close, closing: true }]) : base.slice(0, 10);
+  var xm = vid ? base.filter(function (m) { return m.type === 'video'; }).slice(0, 1) : (close && base.length <= 3 ? base.concat([{ type: 'image', src: close }]) : base.slice(0, 4));
+  var card = function (sns, title, html, off) { return '<div class="pvp' + (off ? ' off' : '') + '"><div class="cap">' + title + (off ? ' · 이번에는 안 올림' : '') + '</div>' + html + '</div>'; };
+  var ig = card('ig', '인스타그램 · ' + (main.length > 1 ? main.length + '장 묶음' : vid ? '릴스' : '사진 1장'),
+    '<div class="hd"><i></i><b>' + esc(acctName('ig') || '인스타그램') + '</b></div>' + carousel(main) + '<div class="tx">' + txHtml(p.ig, 125) + '</div>', !p.on.ig);
+  var xx = card('x', 'X · ' + (xm.length ? (vid ? '영상 1개' : '사진 ' + xm.length + '장') : '글만'),
+    '<div class="hd"><i></i><b>' + esc(acctName('x') || 'X') + '</b><small>@' + esc(acctName('x')) + '</small></div><div class="tx" style="padding-top:0">' + txHtml(p.x) + '</div>' +
+    (xm.length ? '<div class="xm">' + (vid ? carousel(xm) : '<div class="grid4">' + xm.map(function (m) { return '<img alt="" src="' + m.src + '">'; }).join('') + '</div>') + '</div>' : ''), !p.on.x);
+  var th = card('th', '스레드 · ' + (main.length > 1 ? main.length + '장 묶음' : main.length ? '1장' : '글만'),
+    '<div class="hd"><i></i><b>' + esc(acctName('th') || '스레드') + '</b></div><div class="tx thtx">' + txHtml(p.th) + '</div>' +
+    (main.length ? '<div class="ths">' + main.map(mediaEl).join('') + '</div>' : ''), !p.on.th);
+  var d = openDlg('<div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1"><h3>올리기 전 미리보기</h3><div class="small" style="margin-top:4px">곳마다 실제로 올라가는 장 순서와 글입니다. 화살표로 넘겨 보세요. 실제 화면과 글자 모양은 조금 다를 수 있습니다.</div></div><button class="pill line press fade" type="button" data-close data-first>닫기</button></div>' +
+    '<div class="pvwgrid">' + ig + xx + (connected().some(function (c) { return c.sns === 'th'; }) ? th : '') + '</div>', '올리기 전 미리보기');
+  d.classList.add('pvw'); d.querySelector('[data-close]').onclick = closeDlg; wireCar(d);
+}
+function previewVideo() {
+  if (!V.id) return toast('영상을 먼저 넣어 주세요');
+  var src = $('v-player').currentSrc || $('v-player').src;
+  openPreview({ ig: aiMark($('v-ig').value, $('v-ai').checked, AI_VID), x: aiMark($('v-x').value, $('v-ai').checked, AI_VID), th: aiMark($('v-th').value, $('v-ai').checked, AI_VID), on: V.on,
+    media: [{ type: 'video', src: src }].concat(V.post.map(function (p) { return { type: 'image', src: p.url }; })) });
+}
+function previewMake() {
+  if (!S.result) return toast('글을 먼저 만들어 주세요');
+  openPreview({ ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: aiMark($('th-text').value, hasAiPhoto(), AI_IMG), on: S.on,
+    media: S.photos.map(function (p) { return { type: 'image', src: p.url }; }) });
+}
+(function () {
+  var vb = el('button', { class: 'pill line press fade', type: 'button', id: 'v-preview', style: 'height:48px' }, '미리보기'); vb.onclick = previewVideo; $('v-send').parentNode.insertBefore(vb, $('v-send'));
+  var mb = el('button', { class: 'pill line press fade', type: 'button', id: 'm-preview', style: 'height:48px' }, '미리보기'); mb.onclick = previewMake; $('send').parentNode.insertBefore(mb, $('send'));
+})();
 </script>
 </body>
 </html>
