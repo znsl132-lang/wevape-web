@@ -301,6 +301,38 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 }
 .mfoot{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.badge i{display:none}}
+
+/* 18판: 체험판 동선 — 넓은 왼쪽, 예시 칩, AI 일꾼 표시, 진행 기록, 후보 고르기, 큰 빈 화면 */
+.left{flex:1 1 380px;max-width:460px}
+.acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.acts button{min-height:72px}
+.acts button.all{grid-column:1/-1;min-height:64px}
+.exchips{display:flex;flex-wrap:wrap;gap:8px}
+.exchips button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color 180ms var(--ease),color 180ms var(--ease)}
+.exchips button:hover{border-color:var(--ink);color:var(--ink)}
+.crewbox{display:flex;flex-direction:column;gap:12px}
+.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.crew div{border:1px solid var(--hair);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mute);transition:border-color 220ms var(--ease),background-color 220ms var(--ease),transform 220ms var(--ease)}
+.crew b{display:block;font-size:13px;color:var(--ink)}
+.crew i{display:block;width:9px;height:9px;border-radius:50%;margin:0 auto 5px;background:var(--line);transition:background-color 220ms var(--ease)}
+.crew div.busy{border-color:var(--ink);background:#FFFBE6;transform:translateY(-2px)}
+.crew div.busy i{background:var(--yel);box-shadow:0 0 0 2px var(--ink);animation:beat 1100ms ease-in-out infinite}
+.crew div.done i{background:var(--ok)}
+.mlog{list-style:none;margin:0;padding:0;max-height:168px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub)}
+.mlog li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;animation:enter 240ms cubic-bezier(.2,0,0,1) both}
+.mlog li span{color:var(--mute);font-variant-numeric:tabular-nums}
+.mlog li b{color:var(--ink);font-weight:700;margin-right:4px}
+.candrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.candrow button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:56px;transition:border-color 180ms var(--ease),box-shadow 180ms var(--ease)}
+.candrow button b{font-size:14px}
+.candrow button small{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candrow button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),0 0 0 3px var(--yel)}
+#r-empty{min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#r-empty .em{width:64px;height:64px;border-radius:18px;background:var(--ink);color:var(--yel);display:grid;place-items:center;font-weight:900;font-size:28px;animation:floaty 3.2s ease-in-out infinite}
+#r-empty ol{margin:6px 0 0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--sub)}
+#r-empty ol li{border:1px solid var(--hair);border-radius:999px;padding:4px 12px;background:var(--card)}
+@keyframes floaty{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){#r-empty .em,.crew div.busy i{animation:none}}
 </style>
 </head>
 <body>
@@ -398,6 +430,11 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
         <input id="files" type="file" accept="image/*" multiple hidden>
         <div class="thumbs" id="thumbs" hidden></div>
         <label class="f" for="one"><span id="onelabel">무엇을 올릴까요</span><textarea id="one" maxlength="1500" style="min-height:140px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="한 번에 적어 주세요. 예: 기기 세척을 무료로 해 드린다는 걸 알리고 싶어. 직원이 손님 기기를 세척해 주는 모습으로 / 12월 25일 크리스마스 정상 영업 안내문"></textarea></label>
+        <div class="exchips" id="exchips" role="group" aria-label="예시로 채우기">
+          <button type="button" data-ex="12월 25일 크리스마스 정상 영업 안내 POP 만들어줘">크리스마스 영업 안내 POP</button>
+          <button type="button" data-ex="기기 입에 닿는 끝부분(드립팁) 닦는 법을 알려 주는 정보 글. 직원이 몸통을 감싸 쥐고 끝만 닦는 모습으로">기기 닦는 법 정보 글</button>
+          <button type="button" data-ex="기기 세척을 무료로 해 드린다는 걸 알리고 싶어. 직원이 손님 기기를 세척해 주는 모습으로">무료 세척 안내</button>
+        </div>
         <div id="benchchip" hidden style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--sub)"><span class="pill soft" style="height:32px;font-size:12px" id="benchchiptx">조사 참고 중</span><button class="pill line press fade" type="button" id="benchchipx" style="height:32px;font-size:12px">참고 빼기</button></div>
         <div class="acts" id="acts" hidden role="group" aria-label="만들 것 고르기">
           <button class="press fade" id="go-text" type="button">글만 만들기<small>사진이 있으면 그 사진을 보고 씁니다</small></button>
@@ -445,8 +482,18 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
     </div>
 
     <div class="right">
+      <div class="card crewbox" id="crewbox" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">지금 일하는 AI</b><span class="small" id="crewstate">만드는 중</span></div>
+        <div class="crew" id="crew" aria-label="지금 일하는 AI">
+          <div data-w="haiku"><i></i><b>Haiku</b>보기</div>
+          <div data-w="opus"><i></i><b>Opus</b>쓰기</div>
+          <div data-w="gemini"><i></i><b>Gemini</b>그리기</div>
+          <div data-w="sonnet"><i></i><b>Sonnet</b>검수</div>
+        </div>
+        <ol class="mlog" id="mlog" aria-live="polite"></ol>
+      </div>
       <button class="bigphoto press fade" id="r-photo" type="button" hidden aria-label="사진 크게 보기"><img id="r-photo-img" alt="넣은 사진"><span id="r-photo-cap"></span></button>
-      <div class="empty" id="r-empty"><b>아직 만든 글이 없습니다</b>왼쪽에 올릴 내용을 적고 「한 번에 만들기」를 누르면 인스타그램과 X에 올라갈 모습이 여기에 나옵니다.</div>
+      <div class="empty" id="r-empty"><span class="em" aria-hidden="true">W</span><b style="color:var(--ink);font-size:16px">만든 결과가 여기에 나옵니다</b>왼쪽에 올릴 내용을 적고 만들기 단추를 누르면, 인스타그램과 X에 올라갈 모습이 이 자리에 나옵니다.<ol><li>1 내용 적기</li><li>2 만들기</li><li>3 확인·고치기</li><li>4 올리기</li></ol></div>
 
       <div class="card prog" id="prog" hidden>
         <div class="phead"><span class="ptitle" id="ptitle">글을 만들고 있습니다</span><span class="peta" id="peta"></span></div>
@@ -472,6 +519,7 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
           <button class="pill soft press fade" id="b-short" type="button">더 짧게</button>
           <button class="pill soft press fade" id="b-first" type="button">첫 줄만 다시</button>
         </div>
+        <div class="candrow" id="candrow" role="group" aria-label="글 후보 고르기"></div>
         <div class="pv">
           <div class="pvc ig">
             <div class="pvh"><span class="who"><span class="av"></span><b id="ig-name">인스타그램</b></span><small>인스타그램</small></div>
@@ -1941,6 +1989,53 @@ $('ac-allow').onclick = function () {
   var u = $('ac-user').value.trim().replace(/^@/, ''); if (!u) return say('ac-msg', '계정 이름을 적어 주세요.', true);
   acctCall('acct_allow', { sns: $('ac-sns').value, username: u }, '@' + u + ' 을(를) 허용 계정에 더했습니다. 이제 위 「SNS 추가」에서 그 계정으로 로그인하면 됩니다.').then(function () { $('ac-user').value = ''; });
 };
+
+/* ── 18판: 예시 칩 · AI 일꾼 표시 · 진행 기록 · 후보 고르기 ── */
+$('exchips').onclick = function (e) { var b = e.target.closest('button'); if (!b || S.busy || S.making) return; $('one').value = b.dataset.ex; updateActs(); $('one').focus({ preventScroll: true }); };
+var CREW = { t0: 0 };
+function crewSet(w) {
+  [].forEach.call($('crew').children, function (d) { if (d.dataset.w === w) { d.classList.add('busy'); d.classList.remove('done'); } else if (d.classList.contains('busy')) { d.classList.remove('busy'); d.classList.add('done'); } });
+}
+function crewWho(text) {
+  if (/검수|채점|규칙|판정|집행관/.test(text)) return 'sonnet';
+  if (/그리|이미지를 만들고|그림|영상/.test(text)) return 'gemini';
+  if (/기획서|후보|쓰고 있|글을 씁|쓰는 중/.test(text)) return 'opus';
+  if (/나누고|뽑고|읽고|읽기|종류/.test(text)) return 'haiku';
+  return '';
+}
+var WHO = { haiku: 'Haiku', opus: 'Opus', gemini: 'Gemini', sonnet: 'Sonnet' };
+function crewLog(text, w) {
+  if (!text) return;
+  var ol = $('mlog'), last = ol.lastElementChild; if (last && last.dataset.t === text) return;
+  var li = document.createElement('li'); li.dataset.t = text;
+  li.innerHTML = '<span>' + ((Date.now() - CREW.t0) / 1000).toFixed(1) + '초</span><div>' + (w ? '<b>' + WHO[w] + '</b>' : '') + esc(text) + '</div>';
+  ol.appendChild(li); ol.scrollTop = ol.scrollHeight;
+}
+var _flowSay = flowSay;
+flowSay = function (text, bad) {
+  _flowSay(text, bad);
+  if (S.flow === 1 && !bad) { var w = crewWho(text); if (w) crewSet(w); crewLog(text, w); }
+};
+var _making = making;
+making = function (on) {
+  var was = S.making; _making(on);
+  if (on && !was) { clearTimeout(CREW.hide); CREW.t0 = Date.now(); $('mlog').innerHTML = ''; [].forEach.call($('crew').children, function (d) { d.className = ''; }); $('crewbox').hidden = false; $('r-empty').hidden = true; $('crewstate').textContent = '만드는 중';
+    if (innerWidth < 900 && S.tab === 'make') setTimeout(function () { $('crewbox').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, 120); }
+  if (!on && was) { [].forEach.call($('crew').children, function (d) { if (d.classList.contains('busy')) { d.classList.remove('busy'); d.classList.add('done'); } }); crewLog('끝났습니다', ''); $('crewstate').textContent = '끝남'; clearTimeout(CREW.hide); CREW.hide = setTimeout(function () { if (!S.making) $('crewbox').hidden = true; }, 3500); }
+};
+var _stage = stage;
+stage = function (k, detail) { if (!CREW.t0 || $('crewbox').hidden) { CREW.t0 = Date.now(); $('mlog').innerHTML = ''; $('crewbox').hidden = false; $('r-empty').hidden = true; $('crewstate').textContent = '만드는 중'; } var w = { see: 'haiku', write: 'opus', judge: 'sonnet' }[k]; if (w) crewSet(w); crewLog(detail, w); _stage(k, detail); };
+var _finishRun = finishRun;
+finishRun = function (ok, sub) { _finishRun(ok, sub); [].forEach.call($('crew').children, function (d) { if (d.classList.contains('busy')) { d.classList.remove('busy'); d.classList.add('done'); } }); };
+function renderCands() {
+  var d = S.result; if (!d) return;
+  $('candrow').innerHTML = d.candidates.map(function (c, i) {
+    return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === S.cand) + '"><b>' + (i ? '대안 ' + i : '1등 추천') + ' · ' + c.score + '점</b><small>' + esc(String(c.ig || c.x || '').replace(/\s+/g, ' ').slice(0, 40)) + '</small></button>';
+  }).join('');
+}
+$('candrow').onclick = function (e) { var b = e.target.closest('button'); if (!b || !S.result || S.busy) return; S.cand = +b.dataset.i; showResult(); beep(); };
+var _showResult = showResult;
+showResult = function () { _showResult(); renderCands(); };
 </script>
 </body>
 </html>
