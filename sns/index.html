@@ -389,6 +389,40 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 .pvp .ths > *{flex:0 0 62%;width:62%;min-width:0;height:auto;max-height:360px;aspect-ratio:4/5;border-radius:10px;object-fit:cover;background:#111;scroll-snap-align:start}
 .pvp .thtx{padding:0 14px 10px 58px}
 .pvp.off{opacity:.45}
+
+/* 25판: 에이전트 실 — 말풍선은 Lucian 078(밀어서 답장하는 채팅)의 움직임 값을 따름: 받는 말 .5s, 보낸 말 .55s, 입력 중 점 1.2s, 탄성 곡선 */
+.room{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.room .talk{flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.room .side{flex:1 1 360px;max-width:520px;display:flex;flex-direction:column;gap:16px}
+.rooms{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.rooms .pill{height:36px;font-size:13px;flex:none}
+.rooms .pill[aria-current=true]{background:var(--ink);color:#fff}
+.msgs{display:flex;flex-direction:column;gap:10px;min-height:320px;max-height:62vh;overflow-y:auto;padding:4px 2px}
+.rmsg{display:flex;gap:10px;align-items:flex-start;max-width:92%;animation:mIn .5s cubic-bezier(.34,1.45,.64,1) both}
+.rmsg .who{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--soft);color:var(--ink)}
+.rmsg .who.r1{background:#E8EEFB;color:#22397A}.rmsg .who.r2{background:var(--warnbg);color:var(--warn)}.rmsg .who.r3{background:var(--okbg);color:var(--ok)}.rmsg .who.r4{background:#F6E7E5;color:var(--bad)}
+.rmsg .bub{background:var(--soft);border-radius:4px 16px 16px 16px;padding:10px 14px;font-size:14px;line-height:1.65;white-space:pre-line}
+.rmsg .bub b{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.rmsg.me{align-self:flex-end;flex-direction:row-reverse;animation-name:mUp;animation-duration:.55s}
+.rmsg.me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px}.rmsg.me .bub b{color:#C9CED8}
+@keyframes mIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+@keyframes mUp{from{opacity:0;transform:translateY(46px) scale(.6)}}
+.typing{display:flex;gap:5px;padding:14px 16px;background:var(--soft);border-radius:4px 16px 16px 16px;width:max-content}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:tDot 1.2s ease-in-out infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tDot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.ropts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.ropt{border:1.5px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.ropt .tag{font-size:12px;font-weight:800;color:var(--sub)}.ropt h3{margin:0;font-size:15px;font-weight:800}.ropt p{margin:0;font-size:13px;color:var(--sub);line-height:1.55}
+.composer{display:flex;gap:10px;align-items:flex-end}
+.composer textarea{min-height:52px;max-height:160px;resize:none}
+.composer .big{flex:none}
+.rbox{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--hair);padding-top:12px}
+.rbox .ths{display:flex;gap:6px;overflow-x:auto}.rbox .ths img{width:72px;height:90px;object-fit:cover;border-radius:10px;background:var(--soft);flex:none}
+.rbox .racts{display:flex;gap:8px;flex-wrap:wrap}
+.plan{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--hair);padding-top:10px;font-size:13px}
+.plan .st{font-size:12px;font-weight:800;color:var(--sub)}
+.logl{font-size:12px;color:var(--sub);line-height:1.6;border-top:1px solid var(--hair);padding-top:6px}
+@media (prefers-reduced-motion:reduce){.rmsg,.typing i{animation:none}}
 </style>
 </head>
 <body>
@@ -414,6 +448,7 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
     <span class="ind" id="navind"></span>
     <button class="fade" data-tab="home"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
     <button class="fade" data-tab="make"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>만들기</span></button>
+    <button class="fade" data-tab="room"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H6a2 2 0 0 1-2-2z"/><path d="M17 9h1a2 2 0 0 1 2 2v6l-3-2h-5a2 2 0 0 1-2-2"/></svg><span>에이전트 실</span></button>
     <button class="fade" data-tab="video"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg><span>영상</span></button>
     <button class="fade" data-tab="stats"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>통계</span></button>
     <button class="fade" data-tab="lib"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15l5-4 4 3 3-2 6 4"/><circle cx="9" cy="9" r="1.4"/></svg><span>보관함</span></button>
@@ -611,6 +646,35 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 </section>
 
 <!-- 영상 -->
+<!-- 에이전트 실 -->
+<section id="p-room" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
+  <div class="head"><div><h1>에이전트 실</h1><div class="lead">주제를 던지면 조사·기획·제작·검수 담당이 차례로 의견을 냅니다. 나온 방향을 골라 「이걸로 만들기」를 누르면 검토함에 들어갑니다</div></div></div>
+  <div class="room">
+    <div class="card talk">
+      <div class="rooms" id="rooms"><button class="pill dark press fade" id="roomnew" type="button">새 회의</button></div>
+      <div class="msgs" id="msgs" aria-live="polite"><div class="empty">주제를 던져 보세요. 예: 「연말에 댓글 많이 달릴 참여형 뭐가 좋을까?」</div></div>
+      <div id="optwrap" hidden style="display:flex;flex-direction:column;gap:8px"><h2>나온 방향</h2><div class="ropts" id="opts"></div></div>
+      <div class="composer"><label class="f" for="roomtext" style="flex:1"><span class="sr" style="position:absolute;left:-9999px">회의에 보낼 말</span><textarea id="roomtext" maxlength="1500" placeholder="주제나 질문을 적고 Enter (줄 바꿈은 Shift+Enter)"></textarea></label><button class="big press fade" id="roomsend" type="button">보내기</button></div>
+      <div class="say" id="roommsg" role="status"></div>
+    </div>
+    <div class="side">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h2>검토함</h2><div class="small" style="margin-top:4px">팀이 만든 글입니다. 올림 · 고쳐서 올림 · 버림을 고르면 다음 기획이 배웁니다</div></div></div>
+        <div class="say" id="boxmsg" role="status"></div>
+        <div id="box"><div class="empty">불러오는 중입니다</div></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>팀</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill line press fade" id="teamsw" type="button" aria-pressed="false">팀 자동 꺼짐</button><button class="pill dark press fade" id="teamrun" type="button">지금 회의 열기</button></div></div>
+        <div class="small" id="teamline">새벽에 조사·기획이 글 2건을 정하고, 매시간 한 건씩 만들어 검토함에 넣습니다. 자동 발행은 하지 않습니다</div>
+        <div class="say" id="teammsg" role="status"></div>
+        <div id="plans"></div>
+        <details><summary class="small" style="font-weight:700;cursor:pointer">팀 일지</summary><div id="tlog"></div></details>
+        <details><summary class="small" style="font-weight:700;cursor:pointer">유행 메모 (팀이 매번 읽습니다)</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><textarea id="tnotes" style="min-height:200px" maxlength="6000"></textarea><button class="pill line press fade" id="tnsave" type="button" style="align-self:flex-start">메모 저장</button></div></details>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="p-video" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
   <div class="head"><div><h1>영상 만들기</h1><div class="lead" id="v-quota">이야기를 적으면 지시문을 먼저 보여 드립니다. 확인한 뒤에만 영상을 만듭니다</div></div></div>
   <div class="make">
@@ -925,7 +989,7 @@ $('gate').onsubmit = function (ev) {
 };
 
 /* ── 화면 이동 ── */
-var TABS = ['home', 'make', 'video', 'stats', 'lib', 'bench', 'conn', 'shop'];
+var TABS = ['home', 'make', 'room', 'video', 'stats', 'lib', 'bench', 'conn', 'shop'];
 function go(tab) {
   S.tab = tab;
   TABS.forEach(function (t) { var p = $('p-' + t); p.hidden = t !== tab; if (t === tab) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
@@ -936,6 +1000,7 @@ function go(tab) {
   if (tab === 'lib') loadLib();
   if (tab === 'bench') loadBench();
   if (tab === 'conn') loadAcct();
+  if (tab === 'room') loadRoom();
   var nb = document.querySelector('#nav button[data-tab="' + tab + '"]'); if (nb && nb.scrollIntoView && innerWidth <= 820) nb.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (tab === 'make') requestAnimationFrame(function () { flow(S.flow || 0); });
   window.scrollTo(0, 0);
@@ -943,6 +1008,90 @@ function go(tab) {
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-tab],[data-go]'); if (b) go(b.dataset.tab || b.dataset.go);
 });
+
+
+/* ── 에이전트 실 · 검토함 · 팀 (25판) ── */
+var WHO_CLS = { '조사': 'r1', '기획': 'r2', '제작': 'r3', '검수': 'r4' };
+S.room = '';
+function loadRoom() { roomGet(S.room); loadTeam(); call('team_notes').then(function (d) { if (!$('tnotes').value) $('tnotes').value = d.notes; }).catch(function () {}); }
+function roomGet(room) { return call('room_get', { room: room || '' }).then(renderRoom).catch(function (e) { say('roommsg', e.message, true); }); }
+function renderRoom(d) {
+  S.room = d.room || '';
+  var rb = $('rooms'); [].slice.call(rb.querySelectorAll('[data-room]')).forEach(function (n) { n.remove(); });
+  d.rooms.forEach(function (r) { var b = el('button', { class: 'pill line press fade', type: 'button', 'data-room': r.room, 'aria-current': r.room === S.room ? 'true' : 'false' }, esc(r.title)); b.onclick = function () { roomGet(r.room); }; rb.appendChild(b); });
+  var box = $('msgs'); box.innerHTML = '';
+  if (!d.messages.length) box.appendChild(el('div', { class: 'empty' }, '주제를 던져 보세요. 예: 「연말에 댓글 많이 달릴 참여형 뭐가 좋을까?」'));
+  d.messages.forEach(function (m) { box.appendChild(msgEl(m)); });
+  box.scrollTop = box.scrollHeight;
+  var ow = $('optwrap'), ob = $('opts'); ob.innerHTML = ''; ow.hidden = !d.options.length;
+  d.options.forEach(function (o, i) {
+    var c = el('div', { class: 'ropt' }, '<span class="tag">' + esc(o.format) + '</span><h3>' + esc(o.topic) + '</h3><p>첫 줄: ' + esc(o.hook) + '</p><p>장면: ' + esc((o.scenes || []).join(' / ')) + '</p><p>근거: ' + esc(o.evidence) + '</p><button class="pill dark press fade" type="button">' + (o.format === '영상' ? '영상 기획으로 남기기' : '이걸로 만들기') + '</button>');
+    c.querySelector('button').onclick = function () { roomMake(i, this); }; ob.appendChild(c);
+  });
+}
+function msgEl(m) {
+  var mine = !WHO_CLS[m.who], w = el('div', { class: 'rmsg' + (mine ? ' me' : '') });
+  w.innerHTML = '<span class="who ' + (WHO_CLS[m.who] || '') + '" aria-hidden="true">' + esc(String(m.who).slice(0, 2)) + '</span><div class="bub"><b>' + esc(m.who) + ' · ' + esc(String(m.at).slice(11)) + '</b>' + esc(m.say) + '</div>';
+  return w;
+}
+function roomSend() {
+  var t = $('roomtext').value.trim(); if (!t) return;
+  var box = $('msgs'), em = box.querySelector('.empty'); if (em) em.remove();
+  box.appendChild(msgEl({ who: S.who, at: '', say: t }));
+  var ty = el('div', { class: 'typing', 'aria-label': '담당들이 의견을 정리하는 중' }, '<i></i><i></i><i></i>'); box.appendChild(ty); box.scrollTop = box.scrollHeight;
+  $('roomtext').value = ''; $('roomsend').disabled = true; say('roommsg', '네 담당이 의견을 정리하는 중입니다. 30초쯤 걸립니다.');
+  call('room_say', { room: S.room, text: t, by: S.who }).then(function (d) { renderRoom(d); say('roommsg', ''); beep('done'); })
+    .catch(function (e) { ty.remove(); $('roomtext').value = t; say('roommsg', e.message, true); beep('warn'); }).then(function () { $('roomsend').disabled = false; });
+}
+function roomMake(i, btn) {
+  btn.disabled = true; say('roommsg', '제작 담당이 그림과 글을 만드는 중입니다. 2~4분 걸립니다. 다 되면 검토함에 들어갑니다.');
+  call('room_make', { room: S.room, index: i, by: S.who }).then(function (d) { renderRoom(d.room); loadTeam(); say('roommsg', d.video ? '영상 기획으로 남겼습니다. 「영상」 화면에서 만들어 주세요.' : d.made.product ? '제품 글이라 검토함에 넣지 않았습니다. 만들기 화면에서 확인하고 올려 주세요.' : '검토함에 넣었습니다.'); beep('done'); })
+    .catch(function (e) { say('roommsg', e.message, true); beep('warn'); btn.disabled = false; });
+}
+$('roomsend').onclick = roomSend;
+$('roomtext').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); roomSend(); } });
+$('roomnew').onclick = function () { S.room = ''; renderRoom({ room: '', rooms: [], messages: [], options: [] }); roomGet('__new__').then(function () { S.room = ''; }); $('roomtext').focus(); };
+function loadTeam() { return call('team_list').then(renderTeam).catch(function (e) { say('teammsg', e.message, true); }); }
+function renderTeam(d) {
+  var sw = $('teamsw'); sw.setAttribute('aria-pressed', d.on ? 'true' : 'false'); sw.textContent = d.on ? '팀 자동 켜짐' : '팀 자동 꺼짐'; sw.className = 'pill press fade ' + (d.on ? 'dark' : 'line');
+  $('teamline').textContent = (d.seasons.length ? '다가오는 시즌: ' + d.seasons.slice(0, 3).map(function (s) { return s.name + '(' + s.left + '일)'; }).join(', ') + ' · ' : '') + '새벽에 조사·기획이 글 2건을 정하고, 매시간 한 건씩 만들어 검토함에 넣습니다. 자동 발행은 하지 않습니다';
+  var bx = $('box'); bx.innerHTML = '';
+  if (!d.box.length) bx.appendChild(el('div', { class: 'empty' }, '검토할 글이 없습니다'));
+  d.box.forEach(function (p) {
+    var it = el('div', { class: 'rbox' }), ths = p.photos.map(function (u) { var id = (/id=([\w-]+)/.exec(u) || [])[1]; return id ? '<img loading="lazy" alt="" src="' + dThumb(id, 300) + '">' : ''; }).join('');
+    it.innerHTML = '<div style="font-size:13px;font-weight:800">' + esc(p.topic || '팀 글') + ' <span class="small">· ' + esc(p.format) + ' · ' + esc(p.score) + '점</span></div>' + (p.evidence ? '<div class="small">근거: ' + esc(p.evidence) + '</div>' : '') +
+      '<div class="ths">' + ths + '</div><label class="f">인스타그램 글 (고치면 「고쳐서 올림」)<textarea class="rig" style="min-height:140px">' + esc(p.ig) + '</textarea></label>' +
+      '<label class="f">버리는 이유 (버릴 때만)<input type="text" class="rwhy" maxlength="300" placeholder="예: 그림이 너무 유치함"></label>' +
+      '<div class="racts"><button class="pill dark press fade" data-v="올림" type="button">올림</button><button class="pill line press fade" data-v="고쳐서 올림" type="button">고쳐서 올림</button><button class="pill line press fade" data-v="버림" type="button">버림</button><button class="pill soft press fade" data-v="미리보기" type="button">미리보기</button></div>';
+    [].forEach.call(it.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { review(p, b.dataset.v, it); }; });
+    bx.appendChild(it);
+  });
+  var pl = $('plans'); pl.innerHTML = '';
+  d.plans.slice(0, 8).forEach(function (p) {
+    var row = el('div', { class: 'plan' }, '<span class="st">' + esc(p.status) + ' · ' + esc(p.format) + ' · ' + esc(String(p.at).slice(5)) + '</span><b>' + esc(p.topic) + '</b><span class="small">' + esc(p.evidence) + '</span>' + (p.status === '만들 차례' || /^실패/.test(p.status) ? '<button class="pill line press fade" type="button" style="align-self:flex-start;height:36px">지금 만들기</button>' : ''));
+    var b = row.querySelector('button'); if (b) b.onclick = function () { b.disabled = true; say('teammsg', '「' + p.topic + '」 만드는 중입니다. 2~4분 걸립니다.'); call('team_make', { id: p.id, by: S.who }).then(function (r) { renderTeam(r.list); say('teammsg', '검토함에 넣었습니다.'); beep('done'); }).catch(function (e) { say('teammsg', e.message, true); beep('warn'); b.disabled = false; }); };
+    pl.appendChild(row);
+  });
+  $('tlog').innerHTML = d.log.slice(0, 16).map(function (l) { return '<div class="logl"><b>' + esc(l.who) + '</b> · ' + esc(String(l.at).slice(5)) + ' — ' + esc(l.gave) + '</div>'; }).join('') || '<div class="small">아직 기록이 없습니다</div>';
+}
+function review(p, v, it) {
+  if (v === '미리보기') { var tg = String(p.targets || ''); openPreview({ ig: it.querySelector('.rig').value, x: p.x, th: p.th || it.querySelector('.rig').value.replace(/\n*#[^\n]*$/,''), media: p.photos.map(function (u) { var id = (/id=([\w-]+)/.exec(u) || [])[1]; return { type: /#video/.test(u) ? 'video' : 'image', src: dThumb(id, 1080) }; }), on: { ig: /인스타그램/.test(tg), x: /X/.test(tg), th: /스레드/.test(tg) } }); return; }
+  var body = { id: p.id, verdict: v, by: S.who, reason: it.querySelector('.rwhy').value.trim() };
+  if (v === '고쳐서 올림') body.ig = it.querySelector('.rig').value;
+  if (v !== '버림') {
+    if (!confirm('「' + (p.topic || '팀 글') + '」을 ' + p.targets + '에 올릴까요? 실제 올리기 스위치가 잠겨 있으면 검토만 기록됩니다.')) return;
+    body.publish = true;
+  }
+  [].forEach.call(it.querySelectorAll('button'), function (b) { b.disabled = true; });
+  say('boxmsg', v === '버림' ? '버리는 중입니다.' : '기록하고 올리는 중입니다.');
+  call('team_review', body).then(function (r) {
+    renderTeam(r.list); loadPosts();
+    var pub = r.published; say('boxmsg', v === '버림' ? '버렸습니다. 다음 기획이 이 이유를 피합니다.' : pub && pub.error ? '검토는 기록했습니다. 올리기는 못 했습니다: ' + pub.error : pub ? '올렸습니다 (' + pub.status + ').' : '기록했습니다.', !!(pub && pub.error)); beep('done');
+  }).catch(function (e) { say('boxmsg', e.message, true); beep('warn'); [].forEach.call(it.querySelectorAll('button'), function (b) { b.disabled = false; }); });
+}
+$('teamsw').onclick = function () { var on = this.getAttribute('aria-pressed') !== 'true'; if (!confirm(on ? '에이전트 팀을 켤까요? 새벽 회의와 매시간 제작이 돌고, 그림·글을 만드는 값이 듭니다. 발행은 하지 않습니다.' : '에이전트 팀을 끌까요?')) return; call('team_set', { on: on, by: S.who }).then(renderTeam).catch(function (e) { say('teammsg', e.message, true); }); };
+$('teamrun').onclick = function () { var b = this; b.disabled = true; say('teammsg', '조사·기획 담당이 회의 중입니다. 1분쯤 걸립니다.'); call('team_run', { by: S.who }).then(function (r) { renderTeam(r.list); say('teammsg', '기획 ' + r.plans.length + '건을 「만들 차례」로 올렸습니다.'); beep('done'); }).catch(function (e) { say('teammsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
+$('tnsave').onclick = function () { call('team_set', { notes: $('tnotes').value, by: S.who }).then(function () { say('teammsg', '유행 메모를 저장했습니다.'); beep('done'); }).catch(function (e) { say('teammsg', e.message, true); }); };
 
 /* ── 홈 ── */
 function connected() { return S.conns.filter(function (c) { return c.state === '연결됨'; }); }
