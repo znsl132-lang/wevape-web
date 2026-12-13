@@ -355,6 +355,15 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 #v-put.over{box-shadow:inset 0 0 0 2px var(--ink)}
 @media (max-width:760px){.vtop{grid-template-columns:1fr}.vplay video{max-height:420px}.vsend{bottom:calc(84px + env(safe-area-inset-bottom));padding:12px}.vsend .msg{text-align:left;flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){.drop.over{animation:none;transform:none}}
+/* ── 23판: 실제 올리기 스위치 (Lucian 013 스위치) ── */
+.pubsw{width:64px;height:36px;border-radius:999px;background:#D5DAE2;position:relative;flex:none;transition:background-color .2s cubic-bezier(.2,0,0,1)}
+.pubsw i{position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,0,0,1)}
+.pubsw[aria-checked=true]{background:var(--ink)}.pubsw[aria-checked=true] i{transform:translateX(28px);background:var(--yel)}
+.pubsw:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.pubstate{font-size:15px;font-weight:700;padding:12px 16px;border-radius:14px;background:var(--bg);color:var(--sub)}
+.pubstate.on{background:var(--ink);color:#fff}.pubstate.on b{color:var(--yel)}
+.publine{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}.publine.on{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.pubsw,.pubsw i{transition:none}}
 </style>
 </head>
 <body>
@@ -667,6 +676,15 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
 <!-- 매장 사진 -->
 <section id="p-shop" class="enter" hidden style="display:flex;flex-direction:column;gap:20px">
   <div class="head"><div><h1>설정</h1><div class="lead">이미지와 안내문을 만들 때 쓰는 바탕 자료를 넣어 두는 곳입니다. 매장 사진 · 기본 로고 · 제품 사진 · POP 예시</div></div></div>
+  <div class="card pubcard" id="pubcard" style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="flex:1 1 260px"><h2>실제 올리기</h2><div class="small" style="margin-top:4px" id="pub-lead">잠겨 있으면 글은 「발행 대기」로만 쌓이고 SNS에는 올라가지 않습니다.</div></div>
+      <label class="f" for="pub-min" style="flex:0 0 auto;min-width:150px">켜 둘 시간<select id="pub-min"><option value="60">1시간</option><option value="180">3시간</option><option value="0">계속 (자동 발행용)</option></select></label>
+      <button class="pubsw press" id="pub-sw" type="button" role="switch" aria-checked="false" aria-label="실제 올리기"><i></i></button>
+    </div>
+    <div class="pubstate" id="pub-state">불러오는 중입니다</div>
+    <div class="small" id="pub-log"></div>
+  </div>
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div><h2>매장 사진</h2><div class="small" style="margin-top:4px" id="s-lead">AI 이미지의 배경으로 쓸 실제 매장 사진을 모아 두는 곳입니다</div></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
@@ -2312,6 +2330,43 @@ $('a-close-add').onclick = function () { $('a-close-files').click(); };
 $('a-close-files').onchange = function () { assetUpload(this, $('a-close-add'), '마지막 장', { name: '모든 글 마지막 장' }, keepFile); };
 dropZone($('a-close-add'), function (fl) { var dt = new DataTransfer(); [].forEach.call(fl, function (f) { if (/^image\//.test(f.type)) dt.items.add(f); }); $('a-close-files').files = dt.files; $('a-close-files').onchange(); });
 loadAssets();
+</script>
+<script>
+/* ── 23판: 실제 올리기 스위치 — 설정 탭에서 켜고 끈다. 시간이 지나면 서버가 저절로 잠근다 ── */
+S.pub = null;
+function pubLeft(d) { return d.keep ? '계속 열림' : d.left !== null ? '남은 시간 ' + (d.left >= 60 ? Math.floor(d.left / 60) + '시간 ' : '') + (d.left % 60) + '분' : ''; }
+function renderPub(d) {
+  S.pub = d; var on = !!d.open, sw = $('pub-sw'), st = $('pub-state');
+  sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  st.className = 'pubstate' + (on ? ' on' : '');
+  st.innerHTML = on ? '<b>열림</b> · 올리기를 누르면 SNS에 실제로 올라갑니다 · ' + esc(pubLeft(d)) : '잠김 · 올리기를 눌러도 「발행 대기」로만 쌓입니다';
+  $('pub-log').textContent = (d.log || []).slice(0, 4).map(function (l) { return l.at + ' ' + l.by + (l.on ? ' 켬' + (l.minutes ? ' (' + (l.minutes / 60) + '시간)' : ' (계속)') : ' 끔'); }).join(' · ');
+  ['pub-line-make', 'pub-line-video'].forEach(function (id) { var e = $(id); if (e) { e.className = 'publine' + (on ? ' on' : ''); e.textContent = on ? '실제 올리기 열림 · ' + pubLeft(d) : '실제 올리기 잠김'; } });
+}
+function loadPub() { return call('publish_state').then(renderPub).catch(function () {}); }
+function setPub(on) {
+  var sw = $('pub-sw'); sw.disabled = true;
+  return call('publish_set', { on: on, minutes: Number($('pub-min').value), by: S.who })
+    .then(function (d) { renderPub(d); toast(on ? '실제 올리기를 열었습니다' : '실제 올리기를 잠갔습니다'); beep(on ? 'done' : undefined); })
+    .catch(function (e) { toast(e.message); beep('warn'); }).then(function () { sw.disabled = false; });
+}
+$('pub-sw').onclick = function () {
+  if (S.pub && S.pub.open) return setPub(false);
+  var m = Number($('pub-min').value), how = m ? (m / 60) + '시간 동안' : '끌 때까지 계속';
+  beep('warn');
+  var d = openDlg('<div><h3>실제 올리기를 열까요?</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">' + how + ' 「올리기」를 누르면 인스타그램·X·스레드에 실제로 올라갑니다.' + (m ? ' 시간이 지나면 저절로 다시 잠깁니다.' : ' 자동 발행을 쓸 때만 고르세요.') + '</div></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big line press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big press fade" type="button" id="pubyes" style="flex:1 1 140px">열기</button></div>', '실제 올리기 열기', true);
+  d.querySelector('#pubyes').onclick = function () { closeDlg(); setPub(true); };
+};
+/* 올리기 단추 옆에 지금 상태를 보여 준다 */
+(function () {
+  var bm = $('barmsg'); if (bm && !$('pub-line-make')) bm.parentNode.insertBefore(el('span', { class: 'publine', id: 'pub-line-make' }, ''), bm);
+  var vm = $('v-sendmsg'); if (vm && !$('pub-line-video')) vm.parentNode.insertBefore(el('span', { class: 'publine', id: 'pub-line-video' }, ''), vm);
+})();
+var goBase23 = go;
+go = function (tab) { goBase23(tab); if (tab === 'shop' || tab === 'make' || tab === 'video') loadPub(); };
+setInterval(function () { if (S.code && !document.hidden && S.pub && S.pub.open) loadPub(); }, 60000);
+loadPub();
 </script>
 </body>
 </html>
