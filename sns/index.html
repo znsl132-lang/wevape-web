@@ -2639,5 +2639,200 @@ function previewMake() {
   var mb = el('button', { class: 'pill line press fade', type: 'button', id: 'm-preview', style: 'height:48px' }, '미리보기'); mb.onclick = previewMake; $('send').parentNode.insertBefore(mb, $('send'));
 })();
 </script>
+<style>
+/* 29판: 예약 — 날짜·시각 칩, 예약 창, 최근 글의 예약 표시 */
+.schk{font-size:13px;font-weight:700;color:var(--sub)}
+.dlg.schdlg{width:min(460px,calc(100vw - 48px))}   /* 휴대폰에서 창이 화면 밖으로 나가지 않게 */
+.schrow{display:flex;flex-wrap:wrap;gap:8px}
+.schrow .chan{height:40px;padding:0 14px;font-size:13px}
+.schrow .chan i{display:none}
+.schin{height:44px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font:inherit;font-size:15px;color:var(--ink);background:#fff;width:100%}
+.schin:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.schtwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.schnow{font-size:15px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.schtag{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--warnbg);color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
+.schtag.late{background:#FBE9E7;color:var(--bad)}
+.schline{font-size:12.5px;margin-top:4px;color:var(--bad);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){.schtwo{grid-template-columns:1fr}.bar .sch{flex:1}}
+@media (prefers-reduced-motion:reduce){.schrow .chan{transition:none}}
+</style>
+<script>
+/* ── 29판: 예약 — 고른 시각에 서버가 올린다 (서버 41판 post_schedule · post_unschedule · 5분마다 publishScheduled) ──
+ * 예약을 거는 일이 그 글 한 건의 발행 승인이다. 실제 올리기 잠금과 상관없이 그 글만 정한 시각부터 5분 안에 올라간다.
+ * 만들기·영상 화면은 기록에 넣은(post_save · video_post) 뒤 post_publish 대신 post_schedule 을 부른다. 최근 글의 발행 대기 글도 바로 예약할 수 있다 */
+var SCH = { ahead: 5 * 60000, days: 60 };
+var WD = '일월화수목금토';
+function schPad(n) { return (n < 10 ? '0' : '') + n; }
+function schKey(d) { return d.getFullYear() + '-' + schPad(d.getMonth() + 1) + '-' + schPad(d.getDate()); }
+function schLabel(s) {                                      /* '2026-12-17 19:00' → '12월 17일 (목) 19:00' */
+  var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(s || '')); if (!m) return String(s || '');
+  var wd = WD[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+  return (+m[2]) + '월 ' + (+m[3]) + '일 (' + wd + ') ' + m[4] + ':' + m[5];
+}
+function schAt(day, time) { var d = new Date(day + 'T' + time + ':00'); return isNaN(d.getTime()) ? null : d; }
+/* 예약 창: opt = { video, landscape } → Promise<{ at:'YYYY-MM-DD HH:MM', noClosing }> (돌아가기면 끝나지 않는다) */
+function schPick(opt) {
+  opt = opt || {};
+  return new Promise(function (res) {
+    var now = new Date(), days = [];
+    for (var i = 0; i < 7; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); days.push(d); }
+    var late = now.getHours() * 60 + now.getMinutes() > 18 * 60 + 30;
+    var st = { day: schKey(days[late ? 1 : 0]), time: '19:00' };
+    var max = new Date(now.getTime() + SCH.days * 86400000);
+    var dayChips = days.map(function (d, i) { var k = schKey(d); return '<button class="chan press fade" type="button" data-day="' + k + '" aria-pressed="false">' + (i === 0 ? '오늘' : i === 1 ? '내일' : (d.getMonth() + 1) + '/' + d.getDate() + ' (' + WD[d.getDay()] + ')') + '</button>'; }).join('');
+    var times = [['09:00', '오전 9:00'], ['12:00', '낮 12:00'], ['19:00', '저녁 7:00'], ['21:00', '밤 9:00']];
+    var timeChips = times.map(function (t) { return '<button class="chan press fade" type="button" data-time="' + t[0] + '" aria-pressed="false">' + t[1] + '</button>'; }).join('');
+    var closeOn = !!opt.landscape;
+    var d = openDlg(
+      '<div><h3>예약</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">고른 시각부터 5분 안에 서버가 올립니다</div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><span class="schk">날짜</span><div class="schrow" id="sch-days">' + dayChips + '</div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><span class="schk">시각</span><div class="schrow" id="sch-times">' + timeChips + '</div></div>' +
+      '<div class="schtwo"><label class="f" for="sch-date">날짜 직접 입력<input class="schin" id="sch-date" type="date" min="' + schKey(now) + '" max="' + schKey(max) + '"></label>' +
+      '<label class="f" for="sch-time">시각 직접 입력<input class="schin" id="sch-time" type="time" step="300"></label></div>' +
+      '<label class="vchk"><input type="checkbox" id="sch-noclose"' + (closeOn ? ' checked' : '') + '>마지막 장 빼기</label>' +
+      '<div class="small" style="margin-top:-8px">' + (opt.landscape ? '가로 영상이라 마지막 장(직영점 안내)을 붙이면 묶음이 가로 비율로 잘립니다' : '이 글에만 모든 글 마지막 장(직영점 안내)을 붙이지 않습니다') + '</div>' +
+      '<ul class="why"><li><b>현재 예약 시각</b> · <span class="schnow" id="sch-now"></span></li><li>실제 올리기 잠금과 상관없이 이 글 한 건만 올라갑니다</li><li>최근 글에서 언제든 예약을 풀 수 있습니다</li></ul>' +
+      '<div class="say" id="sch-msg" role="status"></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big line press fade" type="button" data-close style="flex:1 1 140px">돌아가기</button><button class="big press fade" type="button" id="sch-yes" data-first style="flex:1 1 140px">예약 확정</button></div>', '예약');
+    d.classList.add('schdlg');
+    var paint = function () {
+      [].forEach.call(d.querySelectorAll('[data-day]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-day') === st.day ? 'true' : 'false'); });
+      [].forEach.call(d.querySelectorAll('[data-time]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-time') === st.time ? 'true' : 'false'); });
+      d.querySelector('#sch-date').value = st.day; d.querySelector('#sch-time').value = st.time;
+      var at = schAt(st.day, st.time), msg = '', ok = !!at;
+      if (!at) msg = '날짜와 시각을 골라 주세요';
+      else if (at.getTime() < Date.now() + SCH.ahead) { msg = '지금보다 5분 이상 뒤로 골라 주세요'; ok = false; }
+      else if (at.getTime() > max.getTime()) { msg = '예약은 60일 안으로만 걸 수 있습니다'; ok = false; }
+      d.querySelector('#sch-now').textContent = at ? schLabel(st.day + ' ' + st.time) : '—';
+      say('sch-msg', msg, !!msg); d.querySelector('#sch-yes').disabled = !ok;
+    };
+    d.querySelector('#sch-days').onclick = function (ev) { var b = ev.target.closest('[data-day]'); if (!b) return; st.day = b.getAttribute('data-day'); paint(); };
+    d.querySelector('#sch-times').onclick = function (ev) { var b = ev.target.closest('[data-time]'); if (!b) return; st.time = b.getAttribute('data-time'); paint(); };
+    d.querySelector('#sch-date').onchange = function () { if (this.value) st.day = this.value; paint(); };
+    d.querySelector('#sch-time').onchange = function () { if (this.value) st.time = this.value.slice(0, 5); paint(); };
+    [].forEach.call(d.querySelectorAll('[data-close]'), function (b) { b.onclick = closeDlg; });
+    d.querySelector('#sch-yes').onclick = function () { var at = st.day + ' ' + st.time, nc = d.querySelector('#sch-noclose').checked; closeDlg(); res({ at: at, noClosing: nc }); };
+    paint();
+  });
+}
+/* 제품 글이면 올리기 때와 같은 확인 창을 한 번 더 띄운다 → Promise<caught> */
+function schProduct(caughtText) {
+  return new Promise(function (res) {
+    beep('warn');
+    var d = openDlg('<div><h3>해당 사진과 글이 담배사업법 위반 소지가 있습니다</h3><div style="font-size:15px;color:var(--sub);margin-top:8px">정말 예약하시겠습니까?</div></div>' +
+      '<ul class="why"><li><b>잡힌 내용</b> · ' + esc(caughtText) + '</li><li>4월 24일 이후 생산분은 광고 제한 대상입니다</li><li>누가 언제 예약했는지 기록에 남습니다</li></ul>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="big press fade" type="button" data-close data-first style="flex:1 1 140px">돌아가기</button><button class="big line press fade" type="button" id="schpyes" style="flex:1 1 140px">예약</button></div>', '예약 전 확인', true);
+    d.classList.add('schdlg');
+    [].forEach.call(d.querySelectorAll('[data-close]'), function (b) { b.onclick = closeDlg; });
+    d.querySelector('#schpyes').onclick = function () { closeDlg(); res(caughtText); };
+  });
+}
+function schDone(r) { return '예약했습니다 · ' + schLabel(r.at) + '에 올라갑니다'; }
+
+/* ── 만들기 화면: 「예약 · 준비 중」 자리를 살린다 ── */
+(function () {
+  var old = document.querySelector('#bar .soon'); if (!old) return;
+  var b = el('button', { class: 'pill line press fade sch', type: 'button', id: 'sched', style: 'height:48px' }, '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>예약');
+  old.parentNode.replaceChild(b, old);
+  b.onclick = function () {
+    if (!S.result || S.busy) return; var n = connected().filter(function (c) { return S.on[c.sns]; }).length;
+    if (!n) { barSay('내보낼 곳을 골라 주세요', true); beep('warn'); return; }
+    var c = counts();
+    if ((S.on.x && c.xOver) || (S.on.ig && c.igOver)) { barSay('글자 수나 해시태그 수를 먼저 맞춰 주세요', true); beep('warn'); return; }
+    if (S.on.th && thOn() && (!$('th-text').value.trim() || thCount())) { barSay('스레드 글이 비었거나 500자를 넘었습니다', true); beep('warn'); return; }
+    schPick({}).then(function (plan) {
+      if (!S.result.product) return schMake(plan, false, '');
+      var caught = [], np = S.photos.filter(function (p) { return p.product; }).length;
+      if (np) caught.push('제품 사진 ' + np + '장'); if (S.result.candidates[S.cand].mentionsProduct) caught.push('글 안의 제품 이름'); if (!caught.length) caught.push('제품 글로 분류됨');
+      return schProduct(caught.join(', ')).then(function (t) { return schMake(plan, true, t); });
+    });
+  };
+  var busyBase29 = busy; busy = function (on) { busyBase29(on); var x = $('sched'); if (x) x.disabled = !!on; };
+})();
+function schMake(plan, confirmed, caught) {
+  /* reallySend 와 같은 내용으로 기록에 넣고, 올리는 대신 예약을 건다 */
+  var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; }), saved = null;
+  busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다'); S.sent = false; flow(3, '기록에 넣고 예약을 거는 중입니다');
+  return call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, imageIds: S.photos.filter(function (p) { return p.ai && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+    score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
+    .then(function (r) { saved = r; return call('post_schedule', { id: r.id, at: plan.at, noClosing: plan.noClosing, by: S.who }); })
+    .then(function (r) {
+      S.sent = true; flow(3, schDone(r)); barSay(schDone(r));
+      $('notes').innerHTML = note('ok', esc(schDone(r)) + ' · 최근 글에서 풀 수 있습니다') + (r.trigger ? '' : note('bad', esc(r.note || '예약 작업을 켜지 못했습니다')));
+      toast(schLabel(r.at) + ' 예약'); beep('done'); loadPosts();
+    })
+    .catch(function (e) {
+      var m = saved ? '글은 발행 대기로 넣었지만 예약을 걸지 못했습니다: ' + e.message + ' · 최근 글에서 다시 예약해 주세요' : e.message;
+      barSay(m, true); flow(2, m, true); beep('warn'); loadPosts();
+    }).then(function () { busy(false); });
+}
+
+/* ── 영상 화면: 올리기 옆에 예약 ── */
+(function () {
+  var send = $('v-send'); if (!send) return;
+  var b = el('button', { class: 'pill line press fade', type: 'button', id: 'v-sched', style: 'height:48px' }, '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>예약');
+  send.parentNode.insertBefore(b, send);
+  b.onclick = function () {
+    var t = connected().filter(function (q) { return V.on[q.sns]; }).map(function (q) { return q.sns; });
+    if (!V.id) return say('v-sendmsg', '영상을 먼저 넣어 주세요.', true);
+    if (!t.length) return say('v-sendmsg', '내보낼 곳을 골라 주세요.', true);
+    if (t.indexOf('ig') >= 0 && !$('v-ig').value.trim()) return say('v-sendmsg', '인스타그램 글이 비어 있습니다.', true);
+    if (t.indexOf('x') >= 0 && (!$('v-x').value.trim() || xLen(aiMark($('v-x').value, $('v-ai').checked, AI_VID)) > 280)) return say('v-sendmsg', 'X 글이 비었거나 280자를 넘었습니다.', true);
+    if (t.indexOf('th') >= 0 && (!$('v-th').value.trim() || $('v-th').value.length > 500)) return say('v-sendmsg', '스레드 글이 비었거나 500자를 넘었습니다.', true);
+    var p = $('v-player'), land = !!(p && p.videoWidth && p.videoWidth > p.videoHeight);
+    schPick({ video: true, landscape: land }).then(function (plan) {
+      if (!$('v-prod').checked) return schVideo(plan, false);
+      return schProduct('영상 속 제품').then(function () { return schVideo(plan, true); });
+    });
+  };
+})();
+function schVideo(plan, confirmed) {
+  var b = $('v-sched'), s2 = $('v-send'), targets = connected().filter(function (q) { return V.on[q.sns]; }).map(function (q) { return q.sns; }), saved = null;
+  b.disabled = true; s2.disabled = true; say('v-sendmsg', '기록에 넣고 예약을 거는 중입니다.');
+  return call('video_post', { videoId: V.id, ig: aiMark($('v-ig').value, $('v-ai').checked, AI_VID), x: aiMark($('v-x').value, $('v-ai').checked, AI_VID), th: targets.indexOf('th') >= 0 ? aiMark($('v-th').value, $('v-ai').checked, AI_VID) : '',
+    photos: V.post.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }), targets: targets, by: S.who, product: $('v-prod').checked, confirmed: confirmed, aiLabel: false })
+    .then(function (r) { saved = r; return call('post_schedule', { id: r.id, at: plan.at, noClosing: plan.noClosing, by: S.who }); })
+    .then(function (r) { say('v-sendmsg', schDone(r) + (r.trigger ? '' : '\n' + (r.note || '예약 작업을 켜지 못했습니다')), !r.trigger); toast(schLabel(r.at) + ' 예약'); beep('done'); loadPosts(); })
+    .catch(function (e) { say('v-sendmsg', saved ? '영상 글은 발행 대기로 넣었지만 예약을 걸지 못했습니다: ' + e.message + '\n홈의 최근 글에서 다시 예약해 주세요' : e.message, true); beep('warn'); loadPosts(); })
+    .then(function () { b.disabled = false; s2.disabled = false; });
+}
+
+/* ── 홈: 최근 글에 예약 시각 · 예약 · 예약 풀기, 발행 대기 칸에 다음 예약 ── */
+renderPosts = function () {
+  var wait = S.posts.filter(function (p) { return p.status === '발행 대기'; }), sch = wait.filter(function (p) { return p.sched; }).sort(function (a, b) { return a.sched < b.sched ? -1 : 1; });
+  $('h-wait').textContent = wait.length + '건';
+  $('h-waitsub').textContent = sch.length ? '예약 ' + sch.length + '건 · 다음 ' + schLabel(sch[0].sched) : wait.length ? '아직 올라가지 않은 글입니다' : '대기 중인 글이 없습니다';
+  var box = $('posts'); box.innerHTML = '';
+  if (!S.posts.length) { box.innerHTML = '<div class="empty"><b>아직 저장된 글이 없습니다</b>「새 글 만들기」에서 글을 만들고 「올리기」나 「예약」을 누르면 여기에 쌓입니다.</div>'; return; }
+  S.posts.forEach(function (p) {
+    var first = String(p.ig || p.x || '').split('\n').filter(function (l) { return l.trim() && !/^안녕하세요/.test(l); })[0] || String(p.ig || p.x || '').split('\n')[0];
+    var waitRow = p.status === '발행 대기', bad = /실패/.test(String(p.status)) || /예약 발행 못 함/.test(String(p.result || ''));
+    var tag = waitRow && p.sched ? '<span class="schtag' + (p.late ? ' late' : '') + '">' + (p.late ? '예약 지남 · ' : '예약 · ') + esc(schLabel(p.sched)) + '</span>' : '<span class="pill ' + (waitRow ? 'dark' : 'soft') + '" style="height:32px;font-size:12px;padding:0 12px">' + esc(p.status) + '</span>';
+    var resLine = bad ? String(p.result || '').split('\n').pop() : '';
+    var row = el('div', { class: 'card', style: 'padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
+      '<div style="width:64px;height:64px;border-radius:14px;background:#E4E8EE;flex:none;display:grid;place-items:center;font-size:12px;color:var(--mute)">' + esc(p.product ? '제품' : p.kind || '글') + '</div>' +
+      '<div style="flex:1;min-width:180px"><div style="font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(first) + '</div>' +
+      '<div class="small" style="margin-top:4px">' + esc(p.at) + ' · ' + esc(p.targets) + ' · ' + esc(p.by) + (p.noClosing ? ' · 마지막 장 뺌' : '') + '</div>' +
+      (p.late ? '<div class="schline">예약 시각이 지났는데 아직 올라가지 않았습니다 · 곧 다음 작업에서 올라갑니다</div>' : '') +
+      (resLine ? '<div class="schline" title="' + esc(resLine) + '">' + esc(resLine.slice(0, 120)) + '</div>' : '') + '</div>' + tag +
+      (waitRow ? (p.sched ? '<button class="pill line press fade" type="button" data-a="unsched">예약 풀기</button>' : '<button class="pill line press fade" type="button" data-a="sched">예약</button>') + '<button class="pill soft press fade" type="button" data-a="cancel">빼기</button>' : ''));
+    var lock = function (on) { [].forEach.call(row.querySelectorAll('button'), function (x) { x.disabled = on; }); };
+    var bc = row.querySelector('[data-a=cancel]');
+    if (bc) bc.onclick = function () { lock(true); call('post_cancel', { id: p.id, by: S.who }).then(function () { toast('발행 대기에서 뺐습니다'); return loadPosts(); }).catch(function (e) { toast(e.message); lock(false); }); };
+    var bu = row.querySelector('[data-a=unsched]');
+    if (bu) bu.onclick = function () { lock(true); call('post_unschedule', { id: p.id, by: S.who }).then(function () { toast('예약을 풀었습니다 · 글은 발행 대기로 남습니다'); return loadPosts(); }).catch(function (e) { toast(e.message); lock(false); }); };
+    var bs = row.querySelector('[data-a=sched]');
+    if (bs) bs.onclick = function () {
+      var vid = p.kind === '영상';
+      schPick({ video: vid }).then(function (plan) {
+        lock(true);
+        return call('post_schedule', { id: p.id, at: plan.at, noClosing: plan.noClosing, by: S.who }).then(function (r) { toast(schLabel(r.at) + ' 예약'); beep('done'); if (!r.trigger) toast(r.note || '예약 작업을 켜지 못했습니다'); return loadPosts(); })
+          .catch(function (e) { toast(e.message); beep('warn'); lock(false); });
+      });
+    };
+    box.appendChild(row);
+  });
+};
+</script>
 </body>
 </html>
