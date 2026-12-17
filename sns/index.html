@@ -3519,6 +3519,22 @@ if (S.code) { balAt = Date.now(); loadBal(); }
 .mr .pl .ev{font-size:12.5px;color:var(--mute);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-width:560px){.mr .steps4{grid-template-columns:repeat(2,1fr)}.rrate,.rgrp .rmsg.cont{padding-left:0}}
 @media (prefers-reduced-motion:reduce){.fold-b,.fold-h .pm::before,.fold-h .pm::after,.rrate button{transition:none}}
+/* ── 36판: 다섯 단계 등급 · 보관함 칸 ── */
+.rrate button[aria-pressed=true][data-g="아주 좋음"]{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok)}
+.rrate button[aria-pressed=true][data-g=좋음]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.rwhy{display:flex;gap:6px;align-items:center;padding-left:46px;margin-top:4px}
+.rwhy input,.lwhy input{flex:1;min-width:0;height:36px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);padding:0 12px;font:inherit;font-size:13px;background:#fff}
+.rwhy button,.lwhy button{height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--ink);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.libitem .rrate{padding-left:0}
+.lwhy{display:flex;gap:6px;align-items:center}
+.lwhyshow{font-size:12px;color:var(--sub);line-height:1.5}
+.lcatsel{height:36px;border-radius:12px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);padding:0 10px;font:inherit;font-size:12px;background:#fff;color:var(--ink)}
+.libitem .tagb{position:absolute;left:8px;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(17,17,17,.72);color:#fff;font-size:11px;font-weight:700}
+.bgpanel{grid-column:1/-1;background:#fff;border-radius:20px;padding:16px;border:1px solid var(--hair);display:flex;flex-direction:column;gap:10px}
+.bgpanel .bgrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+.bgpanel .bgrow:first-of-type{border-top:0}
+.ltools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:820px){.rwhy{padding-left:0}}
 </style>
 <script>
 /* ── 35판: 회의 말풍선 · 발언 등급 · 팀 기획 펼치기 · 홈 접기 · 회의 보고서 ── */
@@ -3645,6 +3661,216 @@ foldCard($('balcard'), 'bal'); foldCard($('mrcard'), 'meet');
 var mrAt = 0, renderHomeBase35 = renderHome;
 renderHome = function () { var r = renderHomeBase35.apply(this, arguments); if (S.code && Date.now() - mrAt > 60000) { mrAt = Date.now(); loadMeetReport(); } return r; };
 if (S.code) { mrAt = Date.now(); loadMeetReport(); }
+/* ── 35.2판: 오래 걸리는 일(회의·만들기)에서 연결이 끊겨도 서버는 끝까지 일한다 ──
+ * 12-17 실행 기록: 만들기 한 번이 4분(243초)을 넘기면 서버는 「완료됨」인데 화면 쪽 연결만 끊겨 「서버에 닿지 못했습니다」가 떴다.
+ * 이런 일은 오류 대신 안내를 띄우고, 20초마다 상태를 다시 읽어 「만드는 중」이 끝나면 화면을 새로 고친다(최대 9분). */
+var LONG352 = { meet_step: 'mtmsg', meet_daily_now: 'mtmsg', meet_weekly_now: 'mtmsg', team_make: 'teammsg' }, watch352 = null;
+function longWatch352(box) {
+  if (watch352) clearTimeout(watch352);
+  var t0 = Date.now();
+  var tick = function () {
+    Promise.all([call('meet_info'), call('team_list')]).then(function (v) {
+      var info = v[0], busy = ((info && info.daily && info.daily.plans) || []).some(function (p) { return /만드는 중/.test(p.status); }) ||
+        ((v[1] && v[1].plans) || []).some(function (p) { return /만드는 중/.test(p.status); });
+      try { mtRender(info); renderTeam(v[1]); if (typeof roomListLoad === 'function') roomListLoad(); loadMeetReport(); } catch (e) {}
+      if (busy && Date.now() - t0 < 9 * 60000) { say(box, '서버가 아직 만드는 중입니다. 끝나면 저절로 새로 고칩니다. (' + Math.round((Date.now() - t0) / 60000) + '분째)'); watch352 = setTimeout(tick, 20000); return; }
+      watch352 = null;
+      say(box, busy ? '9분이 지나도 「만드는 중」입니다. 서버 시간 한도에 걸렸을 수 있습니다. 「다음 단계」를 누르면 멈춘 일을 되살립니다.' : '끝났습니다. 결과를 다시 불러왔습니다.', busy); beep(busy ? 'warn' : 'done');
+    }).catch(function () { watch352 = setTimeout(tick, 20000); });
+  };
+  watch352 = setTimeout(tick, 5000);
+}
+var callBase352 = call;
+call = function (path, body) {
+  return callBase352(path, body).catch(function (e) {
+    if (LONG352[path] && /서버에 닿지 못했습니다/.test(String(e && e.message))) {
+      longWatch352(LONG352[path]);
+      throw new Error('연결이 끊겼지만 서버는 끝까지 일하고 있습니다. 끝나면 이 화면이 저절로 새로 고쳐집니다.');
+    }
+    throw e;
+  });
+};
+/* ── 36판: 등급 다섯 단계 + 이유 · 보관함 칸(버블빌리지·의인화·일반) · 시즌 배경 세트 ──
+ * 12-17 담당자: 「엑셀런트·그레이트·굿·쏘쏘·배드 + 고른 이유」, 「의인화 칸 · 버블빌리지 칸(전체·사진·영상)」, 「시즌마다 배경을 먼저 만들고 재활용」. */
+GRADES = ['최고', '아주 좋음', '좋음', '보통', '별로'];
+function whyRow36(cls, val, onSave) {
+  var w = el('div', { class: cls }), inp = el('input', { type: 'text', maxlength: '300', placeholder: '고른 이유 한 줄 (다음에 참고할 때 함께 봅니다)', 'aria-label': '고른 이유' }), b = el('button', { type: 'button' }, '이유 저장');
+  inp.value = val || ''; b.onclick = function () { onSave(inp.value.trim(), b); }; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); b.click(); } };
+  w.appendChild(inp); w.appendChild(b); return w;
+}
+rateRow = function (m) {
+  var wrap = el('div', {}), row = el('div', { class: 'rrate', role: 'group', 'aria-label': who2(m) + ' 발언 등급' }), why = null;
+  var draw = function () {
+    [].forEach.call(row.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.g === m.rate ? 'true' : 'false'); });
+    if (why) { why.remove(); why = null; }
+    if (m.rate) { why = whyRow36('rwhy', m.reason, function (txt, btn) { btn.disabled = true; call('room_rate', { room: S.room, id: m.id, grade: m.rate, reason: txt, by: S.who }).then(function () { m.reason = txt; btn.disabled = false; beep('done'); say('roommsg', '이유를 저장했습니다. 다음 회의가 이 이유를 보고 방향을 잡습니다.'); }).catch(function (e) { btn.disabled = false; say('roommsg', e.message, true); beep('warn'); }); }); wrap.appendChild(why); }
+  };
+  GRADES.forEach(function (gr) {
+    var b = el('button', { type: 'button', 'data-g': gr, 'aria-pressed': 'false' }, gr);
+    b.onclick = function () {
+      var next = m.rate === gr ? '' : gr, prev = m.rate; m.rate = next; draw();
+      call('room_rate', { room: S.room, id: m.id, grade: next, reason: next ? (m.reason || '') : '', by: S.who }).then(function () { beep(); say('roommsg', next ? '「' + next + '」로 매겼습니다. 아래에 이유를 적어 두면 다음 회의가 더 잘 따라옵니다.' : '등급을 뺐습니다.'); })
+        .catch(function (e) { m.rate = prev; draw(); say('roommsg', e.message, true); beep('warn'); });
+    };
+    row.appendChild(b);
+  });
+  wrap.appendChild(row); draw(); return wrap;
+};
+/* 보관함 */
+LB.cat = 'all'; LB.sub = 'all'; LB.meta = {};
+(function () {
+  var f = $('l-filter'), good = f.querySelector('[data-f=good]'); if (good) good.textContent = '최고·아주 좋음';
+  var cat = el('div', { id: 'l-cat', style: 'display:flex;gap:8px;flex-wrap:wrap', role: 'group', 'aria-label': '보관함 칸' },
+    ['all:전체', '버블빌리지:버블빌리지', '의인화:의인화', '일반:일반'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-c="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
+  var sub = el('div', { id: 'l-sub', style: 'display:flex;gap:8px;flex-wrap:wrap', role: 'group', 'aria-label': '버블빌리지 안에서 보기' },
+    ['all:전체', 'image:사진', 'video:영상', 'bg:배경 세트'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-s="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
+  sub.hidden = true;
+  var tools = el('div', { class: 'ltools', id: 'l-tools' }, '<button class="pill line press fade" type="button" id="l-classify" style="height:40px;font-size:13px">사진 칸 자동 나누기 · 최대 15장</button><span class="small">사람이 정하지 않은 「일반」 사진만 훑어 의인화·버블빌리지를 가려 옮깁니다 (장당 약 0.004달러)</span>');
+  f.parentNode.insertBefore(cat, f); f.parentNode.insertBefore(sub, f); f.parentNode.insertBefore(tools, f);
+  var press = function (box, b, key) { [].forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); x.className = 'pill ' + (x === b ? 'dark' : 'soft') + ' press fade'; }); };
+  cat.onclick = function (ev) { var b = ev.target.closest('[data-c]'); if (!b) return; LB.cat = b.dataset.c; press(cat, b); sub.hidden = LB.cat !== '버블빌리지'; if (sub.hidden) { LB.sub = 'all'; press(sub, sub.children[0]); } renderLib(); };
+  sub.onclick = function (ev) { var b = ev.target.closest('[data-s]'); if (!b) return; LB.sub = b.dataset.s; press(sub, b); renderLib(); };
+  $('l-classify').onclick = function () {
+    var b = this; if (!arm32(b, '한 번 더 누르면 시작 · 최대 약 0.06달러')) return;
+    b.disabled = true; say('l-msg', '사진을 훑어 칸을 나누는 중입니다. 1~2분 걸립니다.');
+    call('library_classify', { max: 15, by: S.who }).then(function (r) { say('l-msg', r.checked + '장을 봤고 ' + r.moved + '장을 의인화·버블빌리지 칸으로 옮겼습니다' + (r.left ? ' · 남은 사진 ' + r.left + '장 (한 번 더 누르면 이어서)' : '') + '.'); beep('done'); return loadLib(); })
+      .catch(function (e) { say('l-msg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+  };
+})();
+loadLib = function () { return call('library_list').then(function (d) { LB.items = d.items; LB.meta = { concept: d.concept, slots: d.slots || [] }; renderLib(); }).catch(function (e) { $('l-list').innerHTML = ''; say('l-msg', e.message, true); }); };
+function inCat36(i) {
+  if (LB.cat !== 'all' && i.cat !== LB.cat) return false;
+  if (LB.cat === '버블빌리지') { if (LB.sub === 'image') return i.type === 'image' && !i.bg; if (LB.sub === 'video') return i.type === 'video'; if (LB.sub === 'bg') return !!i.bg; }
+  return true;
+}
+function topG36(i) { return i.grade === '최고' || i.grade === '아주 좋음'; }
+renderLib = function () {
+  var list = LB.items.filter(inCat36).filter(function (i) { return LB.f === 'all' || (LB.f === 'posted' ? i.post && i.post.status === '발행됨' : LB.f === 'good' ? topG36(i) : LB.f === 'cand' ? mk2(i, '후보') : i.type === LB.f); }), box = $('l-list'); box.innerHTML = '';
+  var cnt = function (c) { return LB.items.filter(function (i) { return i.cat === c; }).length; };
+  $('l-lead').textContent = LB.items.length ? '버블빌리지 ' + cnt('버블빌리지') + ' · 의인화 ' + cnt('의인화') + ' · 일반 ' + cnt('일반') + ' · 「최고·아주 좋음」은 고른 이유와 함께 다음 작업의 레퍼런스가, 「별로」는 피할 예가 됩니다' : '아직 만든 이미지나 영상이 없습니다.';
+  $('l-tools').hidden = !(LB.cat === 'all' || LB.cat === '의인화' || LB.cat === '일반');
+  if (LB.cat === '버블빌리지' && LB.sub === 'bg') box.appendChild(bgPanel36());
+  if (!list.length) { box.appendChild(el('div', { class: 'empty' }, '<b>보여 줄 것이 없습니다</b>' + (LB.sub === 'bg' ? '위에서 이번 콘셉트의 배경을 만들어 보세요.' : '이미지나 영상을 만들면 여기에 자동으로 모입니다.'))); return; }
+  list.forEach(function (it) { box.appendChild(libCard36(it)); });
+};
+function libCard36(it) {
+  var c = el('div', { class: 'libitem' },
+    '<button class="ph press" type="button" aria-label="크게 보기"><img loading="lazy" alt="" src="' + dThumb(it.fileId) + '"><span class="tagk">' + (it.type === 'video' ? '영상' : '이미지') + '</span>' + (it.grade ? '<span class="tagg">' + esc(it.grade) + '</span>' : mk2(it, '후보') ? '<span class="tagg">반응 좋은 후보</span>' : '') + (it.bg ? '<span class="tagb">배경 · ' + esc(it.bg.slot) + '</span>' : '') + '</button>' +
+    '<div class="small">' + esc(it.at) + ' · ' + esc(it.by || '') + (it.branch ? ' · 배경 ' + esc(it.branch) : '') + '</div>' +
+    '<div class="pr">' + esc(it.prompt || '(설명 없음)') + '</div><div class="pl">' + postLine(it.post) + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill line press fade" type="button" data-a="view" style="height:40px;font-size:13px">크게 보기 · 설명 전체</button>' + (it.bg ? '' : '<button class="pill dark press fade" type="button" data-a="use" style="height:40px;font-size:13px">' + (it.type === 'video' ? '이 영상으로 글 올리기' : '이 이미지로 글 만들기') + '</button>') + '</div>');
+  c.querySelector('.ph').onclick = c.querySelector('[data-a=view]').onclick = function () { viewItem(it); };
+  var u = c.querySelector('[data-a=use]'); if (u) u.onclick = function () { useItem(it, this); };
+  var row = el('div', { class: 'rrate', role: 'group', 'aria-label': '등급' }), whyBox = el('div', {});
+  var save = function (g, why, btn) {
+    if (btn) btn.disabled = true;
+    return call('grade_set', { id: it.id, grade: g, reason: why, by: S.who }).then(function () { it.grade = g; it.reason = why; draw(); beep('done'); say('l-msg', g ? '「' + g + '」' + (why ? '와 이유를' : '를') + ' 저장했습니다. ' + (g === '최고' || g === '아주 좋음' ? '다음 작업의 레퍼런스로 씁니다.' : g === '별로' ? '다음 작업에서 피할 예로 씁니다.' : '') : '등급을 뺐습니다.'); })
+      .catch(function (e) { say('l-msg', e.message, true); beep('warn'); }).then(function () { if (btn) btn.disabled = false; });
+  };
+  var draw = function () {
+    [].forEach.call(row.children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === it.grade ? 'true' : 'false'); });
+    whyBox.innerHTML = '';
+    if (it.grade) whyBox.appendChild(whyRow36('lwhy', it.reason, function (txt, btn) { save(it.grade, txt, btn); }));
+  };
+  GRADES.forEach(function (g) { var b = el('button', { type: 'button', 'data-g': g, 'aria-pressed': 'false' }, g); b.onclick = function () { save(it.grade === g ? '' : g, it.grade === g ? '' : (it.reason || '')); }; row.appendChild(b); });
+  c.appendChild(row); c.appendChild(whyBox); draw();
+  if (!it.bg) {
+    var sel = el('select', { class: 'lcatsel', 'aria-label': '칸 옮기기' }, ['버블빌리지', '의인화', '일반'].map(function (x) { return '<option value="' + x + '"' + (x === it.cat ? ' selected' : '') + '>칸: ' + x + '</option>'; }).join(''));
+    sel.onchange = function () { var v = sel.value; sel.disabled = true; call('library_move', { id: it.id, cat: v, by: S.who }).then(function () { it.cat = v; say('l-msg', '「' + v + '」 칸으로 옮겼습니다.'); beep('done'); renderLib(); }).catch(function (e) { sel.value = it.cat; sel.disabled = false; say('l-msg', e.message, true); beep('warn'); }); };
+    c.appendChild(sel);
+  }
+  return c;
+}
+function bgPanel36() {
+  var con = LB.meta.concept || '', slots = LB.meta.slots || [], have = LB.items.filter(function (i) { return i.bg && i.bg.concept === con; });
+  var p = el('div', { class: 'bgpanel' }, '<div><h2>「' + esc(con) + '」 배경 세트</h2><div class="small" style="margin-top:4px">친구 없이 장소만 먼저 그립니다. 마음에 드는 장소에 「최고·아주 좋음」을 매기면, 이번 콘셉트의 모든 버블빌리지 그림이 그 배경 안에서 그려집니다. 한 장 약 0.05달러(나노바나나 3 · 2K)</div></div>');
+  var missing = [];
+  slots.forEach(function (s) {
+    var mine = have.filter(function (i) { return i.bg.slot === s; }), fixed = mine.filter(topG36).length;
+    if (!fixed) missing.push(s);
+    var r = el('div', { class: 'bgrow' }, '<div><b>' + esc(s) + '</b><div class="small">' + (mine.length ? mine.length + '장 · 고정 ' + fixed + '장' : '아직 없음') + '</div></div>');
+    var b = el('button', { class: 'pill line press fade', type: 'button', style: 'height:40px;font-size:13px' }, mine.length ? '한 장 더' : '만들기');
+    b.onclick = function () { if (!arm32(b, '한 번 더 누르면 만들기 · 약 0.05달러')) return; bgMake36([s], b); };
+    r.appendChild(b); p.appendChild(r);
+  });
+  if (missing.length) {
+    var all = el('button', { class: 'pill dark press fade', type: 'button', style: 'height:44px;font-size:14px;align-self:flex-start' }, '고정 배경이 없는 ' + missing.length + '곳 모두 만들기');
+    all.onclick = function () { if (!arm32(all, '한 번 더 누르면 ' + missing.length + '장 · 약 ' + (missing.length * 0.05).toFixed(2) + '달러')) return; bgMake36(missing, all); };
+    p.appendChild(all);
+  }
+  return p;
+}
+function bgMake36(list, btn) {
+  btn.disabled = true; var i = 0, made = 0;
+  var next = function () {
+    if (i >= list.length) { btn.disabled = false; say('l-msg', made + '장을 만들었습니다. 마음에 드는 장소에 「최고·아주 좋음」을 매겨 주세요.'); beep('done'); return loadLib(); }
+    var s = list[i++]; say('l-msg', '「' + s + '」 배경을 그리는 중입니다 (' + i + '/' + list.length + ') · 한 장에 1분쯤');
+    call('bgset_make', { slot: s, concept: LB.meta.concept, by: S.who }).then(function () { made++; }).catch(function (e) { say('l-msg', '「' + s + '」: ' + e.message, true); }).then(function () { return loadLib(); }).then(next);
+  };
+  next();
+}
+LONG352.bgset_make = 'l-msg'; LONG352.library_classify = 'l-msg';
+if (LB.items && LB.items.length) renderLib();
+(function () { var g = $('l-put-good'); if (g && g.parentNode) { var l = g.parentNode; [].forEach.call(l.childNodes, function (n) { if (n.nodeType === 3 && /잘 나옴/.test(n.textContent)) n.textContent = '「아주 좋음」으로 넣기'; }); } var hd = document.querySelector('#p-lib .card .small'); if (hd && /잘 나옴/.test(hd.textContent)) hd.textContent = hd.textContent.replace('「잘 나옴」으로 넣으면', '「아주 좋음」으로 넣으면'); })();
+/* ── 36판: 홈 「월간 달력 배경화면」 — 정기 콘텐츠. 서버가 매달 23일 이후 회의 → 그림, 여기서 날짜를 정확히 겹쳐 보관함에 넣는다 ── */
+var WL = { info: null, img: null };
+(function () {
+  var card = el('div', { class: 'card', id: 'wlcard', style: 'display:flex;flex-direction:column;gap:12px' },
+    '<div><h2>월간 달력 배경화면</h2><div class="small" style="margin-top:4px" id="wlsub">매달 23일이 지나면 에이전트가 다음 달 콘셉트 회의를 하고, 다음 새벽에 그림을 그립니다. 날짜는 여기서 정확하게 겹칩니다.</div></div>' +
+    '<div id="wlbody" class="small">불러오는 중입니다</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill line press fade" type="button" id="wlmeet">지금 회의 열기 · 약 0.1달러</button><button class="pill line press fade" type="button" id="wlmake">지금 그리기 · 약 0.06달러</button><button class="pill line press fade" type="button" id="wlroom">회의 보기</button></div>' +
+    '<div id="wlprev" hidden style="display:flex;flex-direction:column;gap:10px"><canvas id="wlcanvas" style="width:100%;max-width:320px;border-radius:18px;background:#DDE2EA" aria-label="달력을 겹친 미리보기"></canvas>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small" for="wlcorner">달력 자리</label><select id="wlcorner" class="lcatsel"></select><button class="pill dark press fade" type="button" id="wlsave">보관함에 넣기</button><button class="pill line press fade" type="button" id="wldown">내려받기</button></div></div>' +
+    '<div class="say" id="wlmsg" role="status"></div>');
+  var m = $('mrcard'); m.parentNode.insertBefore(card, m.nextSibling);
+  foldCard(card, 'wall');
+})();
+function wlRender(d) {
+  WL.info = d; var r = d.rec, box = $('wlbody');
+  $('wlsub').textContent = d.next + ' 달력 · 정기 실행 ' + (d.on ? '켜짐' : '꺼짐') + ' · 매달 23일 이후 새벽 회의 → 다음 새벽 그림';
+  if (!r) { box.innerHTML = '<b>' + esc(d.next) + '</b> 회의 전입니다. 23일이 지나면 저절로 열리고, 지금 열어도 됩니다.'; $('wlprev').hidden = true; return; }
+  box.innerHTML = '<b>「' + esc(r.title) + '」</b> · ' + esc(r.status || '') + '<br>' + esc(r.scene || '') + '<br>친구 ' + esc((r.friends || []).join('·')) + ' · 장소 ' + esc(r.place || '') + ' · 시즌 글에 ' + (r.reuse ? '이어 씀 — ' + esc(r.reuse_how || '') : '이어 쓰지 않음');
+  var sel = $('wlcorner'); sel.innerHTML = (d.corners || []).map(function (c) { return '<option' + (c === r.corner ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+  if (r.imageId) wlLoadImg(r.imageId); else $('wlprev').hidden = true;
+}
+function wlLoad() { return call('wall_info').then(wlRender).catch(function (e) { $('wlbody').textContent = e.message; }); }
+function wlLoadImg(id) {
+  if (WL.img && WL.img.id === id) return wlDraw();
+  call('image_get', { id: id }).then(function (d) { var im = new Image(); im.onload = function () { WL.img = { id: id, el: im }; wlDraw(); }; im.src = 'data:' + d.photo.mediaType + ';base64,' + d.photo.data; }).catch(function (e) { say('wlmsg', e.message, true); });
+}
+function wlDraw() {
+  var r = WL.info && WL.info.rec, im = WL.img && WL.img.el; if (!r || !im) return;
+  $('wlprev').hidden = false;
+  var cv = $('wlcanvas'), W = im.naturalWidth, H = im.naturalHeight; cv.width = W; cv.height = H;
+  var x = cv.getContext('2d'); x.drawImage(im, 0, 0, W, H);
+  var y = Number(WL.info.next.slice(0, 4)), mo = Number(WL.info.next.slice(5)); if (r && WL.info.rec && WL.info.rec.month) { }
+  var corner = $('wlcorner').value || r.corner, u = W / 1080, bw = 400 * u, cell = bw / 7, pad = 48 * u;
+  var first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, mo, 0)).getUTCDate(), rows = Math.ceil((first + days) / 7), bh = 150 * u + 34 * u + rows * cell * 0.82;
+  var X = /왼쪽/.test(corner) ? pad : W - pad - bw, Y = /위/.test(corner) ? pad * 2.2 : H - pad * 2.2 - bh;
+  x.save(); x.fillStyle = 'rgba(255,255,255,.62)'; var rr = 36 * u; x.beginPath(); x.moveTo(X - 24 * u + rr, Y - 20 * u); x.arcTo(X + bw + 24 * u, Y - 20 * u, X + bw + 24 * u, Y + bh + 20 * u, rr); x.arcTo(X + bw + 24 * u, Y + bh + 20 * u, X - 24 * u, Y + bh + 20 * u, rr); x.arcTo(X - 24 * u, Y + bh + 20 * u, X - 24 * u, Y - 20 * u, rr); x.arcTo(X - 24 * u, Y - 20 * u, X + bw + 24 * u, Y - 20 * u, rr); x.closePath(); x.fill(); x.restore();
+  x.textBaseline = 'top'; x.textAlign = 'center';
+  x.font = '800 ' + Math.round(130 * u) + 'px Pretendard, sans-serif'; x.lineJoin = 'round'; x.lineWidth = 10 * u; x.strokeStyle = '#fff'; x.fillStyle = '#111';
+  x.strokeText(String(mo), X + bw / 2, Y); x.fillText(String(mo), X + bw / 2, Y);
+  var hy = Y + 150 * u, col = function (i) { return i === 0 ? '#D93A3F' : i === 6 ? '#2F62C9' : '#111'; };
+  x.font = '700 ' + Math.round(26 * u) + 'px Pretendard, sans-serif';
+  'SMTWTFS'.split('').forEach(function (c, i) { x.fillStyle = col(i); x.fillText(c, X + cell * (i + 0.5), hy); });
+  x.font = '700 ' + Math.round(30 * u) + 'px Pretendard, sans-serif';
+  for (var d = 1; d <= days; d++) { var k = first + d - 1, ci = k % 7, ri = Math.floor(k / 7); x.fillStyle = col(ci); x.fillText(String(d), X + cell * (ci + 0.5), hy + 34 * u + ri * cell * 0.82); }
+}
+$('wlcorner').onchange = function () { var c = this.value; wlDraw(); call('wall_set', { month: WL.info.next, corner: c, by: S.who }).catch(function () {}); };
+$('wlmeet').onclick = function () { var b = this; if (!arm32(b, '한 번 더 누르면 회의 · 약 0.1달러')) return; b.disabled = true; say('wlmsg', '다음 달 달력 콘셉트 회의 중입니다. 1~2분 걸립니다.');
+  call('wall_meet_now', { by: S.who, month: WL.info && WL.info.next }).then(function (r) { wlRender(r.info); say('wlmsg', '회의를 마쳤습니다. 「' + (r.pick ? r.pick.title : '') + '」로 정했습니다.'); beep('done'); }).catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
+$('wlmake').onclick = function () { var b = this; if (!arm32(b, '한 번 더 누르면 그리기 · 약 0.06달러')) return; b.disabled = true; say('wlmsg', '배경화면 그림을 그리는 중입니다. 1분쯤 걸립니다.');
+  call('wall_make_now', { by: S.who, month: WL.info && WL.info.next }).then(function (r) { WL.img = null; wlRender(r.info); say('wlmsg', '그렸습니다. 아래에서 달력을 겹쳐 확인해 주세요.'); beep('done'); }).catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
+$('wlroom').onclick = function () { var r = WL.info && WL.info.rec; go('room'); if (r && r.room) openRoom(r.room); };
+$('wldown').onclick = function () { var a = document.createElement('a'); a.download = 'bubblevillage_' + WL.info.next + '_calendar.png'; a.href = $('wlcanvas').toDataURL('image/png'); a.click(); };
+$('wlsave').onclick = function () { var b = this; b.disabled = true; var url = $('wlcanvas').toDataURL('image/jpeg', 0.92);
+  call('library_put', { photos: [{ mediaType: 'image/jpeg', data: url.split(',')[1] }], note: '버블빌리지 ' + WL.info.next + ' 달력 배경화면 완성본 「' + (WL.info.rec.title || '') + '」', good: false, by: S.who })
+    .then(function (r) { return call('wall_set', { month: WL.info.next, done: true, finalId: (r.ids || [])[0] || '', by: S.who }); }).then(function (d) { wlRender(d); say('wlmsg', '달력을 겹친 완성본을 보관함 버블빌리지 칸에 넣었습니다. 올리기는 보관함에서 「이 이미지로 글 만들기」로 합니다.'); beep('done'); })
+    .catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
+LONG352.wall_meet_now = 'wlmsg'; LONG352.wall_make_now = 'wlmsg';
+if (S.code) wlLoad();
+var renderHomeBase36 = renderHome; renderHome = function () { var r = renderHomeBase36.apply(this, arguments); if (S.code && !WL.info) wlLoad(); return r; };
 </script>
 </body>
 </html>
