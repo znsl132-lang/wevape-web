@@ -3461,6 +3461,12 @@ renderHome = function () { var r = renderHomeBase34.apply(this, arguments); if (
 if (S.code) { balAt = Date.now(); loadBal(); }
 </script>
 <style>
+/* 35.1판: 회의창 스크롤 — .room .talk>*:not(.msgs){flex:none} 규칙이 회의방(.rview)까지 늘어나게 만들어 말이 많으면 아래가 잘리고 스크롤이 안 되던 것 */
+.room .talk>.rview,.room .talk>.rlist{flex:1 1 auto;min-height:0}
+.rview>*:not(.msgs){flex:none}
+.rview>.msgs{flex:1 1 auto;min-height:0}
+.msgs>*{flex:none}
+@media (max-width:820px){.room .talk>.rview{flex:none}.rview>.msgs{max-height:70vh;min-height:240px}}
 /* ── 35판: 회의 말풍선(카톡형) · 발언 등급 · 팀 기획 펼치기 · 홈 접기 · 회의 보고서 ──
    자료: Lucian 078(채팅 말풍선, 25판에서 쓴 등장 움직임 그대로) · 044(아코디언: 0fr→1fr, 더하기→빼기, aria-expanded) · 019(칩 선택 색 채움)
    움직임 값: 팀장 새 화면 UI 요소 모음 5-2 (작은 전환 200~300ms, cubic-bezier(0.2,0,0,1)) — 운영 화면이라 044의 .5s 를 .28s 로 줄임 */
