@@ -2915,5 +2915,181 @@ vPutFile = function (f) {
   r.readAsDataURL(f);
 };
 </script>
+<style>
+/* ── 31판: 버블빌리지(위베이프 마을 친구들) ── */
+.vilrow{display:flex;flex-direction:column;gap:10px}
+.vilsw{align-self:flex-start;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:14px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:10px;cursor:pointer;transition:background-color 180ms var(--ease),color 180ms var(--ease),box-shadow 180ms var(--ease)}
+.vilsw i{width:10px;height:10px;border-radius:50%;background:var(--line);box-shadow:0 0 0 2px #fff;transition:background-color 180ms var(--ease)}
+.vilsw[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.vilsw[aria-pressed=true] i{background:var(--yel)}
+.vilchips{display:flex;flex-wrap:wrap;gap:8px}
+.vilchips button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:box-shadow 180ms var(--ease),color 180ms var(--ease)}
+.vilchips button small{font-weight:500;color:var(--mute);font-size:11.5px}
+.vilchips button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 3px var(--yel)}
+.vilgroup{display:flex;flex-direction:column;gap:8px}
+.vilgroup h3{margin:0;font-size:14px;font-weight:800;display:flex;gap:8px;align-items:baseline}
+.vilgroup h3 small{font-size:12px;font-weight:500;color:var(--mute)}
+.vilgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.vilgrid .shopitem .ph{aspect-ratio:1/1;background:#F3F4F6}
+.vilgrid .shopitem .ph img{object-fit:contain}
+.vilgrid .shopitem .row .pill{height:36px;font-size:12px;padding:0 10px}
+:focus-visible.vilsw,.vilchips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.vilsw,.vilsw i,.vilchips button{transition:none}}
+</style>
+<script>
+/* ── 31판: 버블빌리지 — 설정 탭에 친구 그림을 넣어 두고, 만들기에서 친구를 골라 원작 그대로 새 장면을 그린다 ── */
+var VILC = { on: false, names: [], chars: [], homes: { '연수': '하루', '논현': '로지', '길병원': '다온', '로데오': '카노', '중동': '보니', '상동': '루카', '공항': '제트', '검단': '무아', '계산': '세라', '을지로': '테오' },
+  looks: ['3D 도안', '기본', '선글라스', '랭글러', '로드스터', '기타'], lastIds: [] };
+/* 만들기 화면: 「한 번에 만들기」 예시 칩 아래에 친구 고르기 */
+(function () {
+  var row = el('div', { class: 'vilrow', id: 'vilrow' },
+    '<button class="vilsw press" id="vilsw" type="button" aria-pressed="false"><i aria-hidden="true"></i>버블빌리지 친구들로 그리기</button>' +
+    '<div class="vilchips" id="vilchips" role="group" aria-label="나올 친구 고르기 (3명까지)" hidden></div>' +
+    '<div class="small" id="vilinfo" hidden>고른 친구의 3D 도안을 보고 원작 생김새 그대로 새 장면을 그리고, 글에는 공식 설정(맡은 일·성격·말버릇)을 붙여 씁니다. 친구를 고르지 않으면 적은 글에 나온 이름으로 찾습니다. 창작 그림이라 「AI로 제작」 줄은 붙이지 않습니다.</div>');
+  var ex = $('exchips'); ex.parentNode.insertBefore(row, ex.nextSibling);
+})();
+function vilDrawChips() {
+  var box = $('vilchips'); box.innerHTML = '';
+  VILC.chars.forEach(function (c) {
+    var b = el('button', { type: 'button', 'aria-pressed': VILC.names.indexOf(c.name) >= 0 ? 'true' : 'false' }, esc(c.name) + '<small>' + esc(c.home.replace(/점$/, '')) + '</small>');
+    b.onclick = function () {
+      var i = VILC.names.indexOf(c.name);
+      if (i >= 0) VILC.names.splice(i, 1); else { if (VILC.names.length >= 3) { say('onemsg', '한 장면에는 친구 3명까지 고를 수 있습니다.', true); beep('warn'); return; } VILC.names.push(c.name); }
+      say('onemsg', ''); vilDrawChips(); beep();
+    };
+    box.appendChild(b);
+  });
+}
+$('vilsw').onclick = function () {
+  VILC.on = !VILC.on; this.setAttribute('aria-pressed', VILC.on ? 'true' : 'false');
+  $('vilchips').hidden = !VILC.on; $('vilinfo').hidden = !VILC.on; if (VILC.on) vilDrawChips();
+  var n = (AS.items || []).filter(function (x) { return x.kind === '버블빌리지'; }).length;
+  if (VILC.on && !n) say('onemsg', '설정 탭 「버블빌리지」 칸에 친구 그림을 먼저 넣어 주세요.', true); else say('onemsg', '');
+  beep();
+};
+/* 서버로 가는 만들기 요청에 고른 친구를 실어 보낸다 (매장 배경은 쓰지 않는다) */
+var callBase31 = call;
+call = function (path, body) {
+  if (VILC.on && /^(image_make|make_draft|make_see|make_write|make_judge|make_edit|make_split)$/.test(path) && body && !(path === 'image_make' && body.base)) {
+    body.village = true; body.names = VILC.names.slice(0);
+    if (path === 'image_make') body.shop = false;
+  }
+  return callBase31(path, body).then(function (d) { if (path === 'image_make' && d && d.village && d.imageId) VILC.lastIds.push(d.imageId); return d; });
+};
+var makeImageNowBase31 = makeImageNow;
+makeImageNow = function () {
+  return makeImageNowBase31().then(function (r) {
+    var p = S.photos[0];
+    if (p && p.imageId && VILC.lastIds.indexOf(p.imageId) >= 0) { p.ai = false; p.tag = '버블빌리지'; renderThumbs(); say('imgmsg', '버블빌리지 친구들 그림을 맨 앞에 넣었습니다. 창작 그림이라 「AI로 제작」 줄은 붙이지 않습니다.'); }
+    return r;
+  });
+};
+
+/* 설정 탭: 버블빌리지 칸 */
+(function () {
+  var card = el('div', { class: 'card', id: 'a-vil-card', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div><h2>버블빌리지 · 위베이프 마을 친구들</h2><div class="small" style="margin-top:4px">친구마다 3D 도안과 기본 그림을 넣어 두면, 만들기 화면과 에이전트 팀이 이 그림을 보고 원작 생김새 그대로 새 장면을 그립니다(2차·3차 창작). 3D 도안이 있으면 그것을 먼저 씁니다. 파일 이름에 지점 이름(연수·논현 …)이나 친구 이름이 있으면 알아서 나눠 넣습니다.</div></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label class="f" for="a-vil-who" style="flex:1 1 150px">친구<select id="a-vil-who"><option value="">파일 이름으로 알아서</option></select></label>' +
+      '<label class="f" for="a-vil-look" style="flex:1 1 150px">모습<select id="a-vil-look"><option value="">파일 이름으로 알아서</option></select></label>' +
+      '<button class="pill line press fade" id="a-vil-add" type="button" style="height:48px">그림 넣기</button></div>' +
+    '<input id="a-vil-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>' +
+    '<div class="say" id="a-vil-msg" role="status"></div>' +
+    '<div id="a-vil-list" style="display:flex;flex-direction:column;gap:16px"></div>' +
+    '<label class="f" for="a-vil-notes">덧붙일 메모 (원작 목록·새로 정한 것. 공식 설정 뒤에 붙어 글과 기획에 쓰입니다)<textarea id="a-vil-notes" maxlength="3000" style="min-height:96px;font-size:14px;border-color:var(--line);border-radius:14px;padding:12px 14px" placeholder="예: 세로 인물 소개 영상은 1월 첫 주에 올릴 예정"></textarea></label>' +
+    '<button class="pill line press fade" id="a-vil-save" type="button" style="align-self:flex-start">메모 저장</button>');
+  var msg = $('a-msg'); msg.parentNode.insertBefore(card, msg);
+  VILC.looks.forEach(function (l) { $('a-vil-look').appendChild(el('option', { value: l }, esc(l))); });
+})();
+function vilGuess(fname) {
+  var f = String(fname || ''), who = '', look = '';
+  Object.keys(VILC.homes).forEach(function (h) { if (!who && f.indexOf(h) >= 0) who = VILC.homes[h]; });
+  VILC.chars.forEach(function (c) { if (!who && f.indexOf(c.name) >= 0) who = c.name; });
+  if (/한눈에|단체|모두|전원/.test(f)) who = who || '단체';
+  if (/3D|3d|도안|turn/i.test(f)) look = '3D 도안';
+  else if (/_c_|기본/.test(f)) look = '기본';
+  else if (/_s_|선글라스|판매/.test(f)) look = '선글라스';
+  else if (/_r_|랭글러/.test(f)) look = '랭글러';
+  else if (/_f_|로드스터/.test(f)) look = '로드스터';
+  return { who: who || '단체', look: look || '기타' };
+}
+function vilRead(file) {                                    /* 투명한 바탕을 지키려고 PNG 로, 긴 변 1600px 까지 */
+  return new Promise(function (res, rej) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      res({ mediaType: 'image/png', data: c.toDataURL('image/png').split(',')[1] });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('파일을 읽지 못했습니다: ' + file.name)); };
+    img.src = url;
+  });
+}
+function vilUpload(files) {
+  files = [].filter.call(files || [], function (f) { return /^image\//.test(f.type); }).slice(0, 60); if (!files.length) return;
+  var btn = $('a-vil-add'), i = 0, who = $('a-vil-who').value, look = $('a-vil-look').value; btn.disabled = true;
+  var next = function () {
+    if (i >= files.length) { btn.disabled = false; say('a-vil-msg', '친구 그림 ' + files.length + '장을 넣었습니다.'); beep('done'); return; }
+    var f = files[i], g = vilGuess(f.name);
+    say('a-vil-msg', '넣는 중입니다 · ' + i + ' / ' + files.length + ' · ' + (who || g.who) + ' ' + (look || g.look));
+    vilRead(f).then(function (p) { return call('asset_add', { kind: '버블빌리지', sub: who || g.who, name: look || g.look, photos: [p], by: S.who }); })
+      .then(function (d) { i++; renderAssets(d); next(); }).catch(function (e) { btn.disabled = false; say('a-vil-msg', (f.name ? f.name + ': ' : '') + e.message, true); beep('warn'); });
+  };
+  next();
+}
+function drawVillage(d) {
+  if (d && d.village && d.village.chars) {
+    VILC.chars = d.village.chars;
+    var sel = $('a-vil-who');
+    if (sel.options.length < 3) d.village.names.concat([d.village.group]).forEach(function (n) { sel.appendChild(el('option', { value: n }, esc(n))); });
+    if (VILC.on) vilDrawChips();
+  }
+  var box = $('a-vil-list'); if (!box) return; box.innerHTML = '';
+  var list = (AS.items || []).filter(function (x) { return x.kind === '버블빌리지'; });
+  if (!list.length) { box.appendChild(el('div', { class: 'small' }, '아직 넣은 친구 그림이 없습니다. 그림이 없으면 버블빌리지 그림을 만들 수 없습니다.')); return; }
+  var order = VILC.chars.map(function (c) { return c.name; }).concat(['단체']);
+  order.forEach(function (n) {
+    var mine = list.filter(function (x) { return x.sub === n; }); if (!mine.length) return;
+    mine.sort(function (a, b) { return VILC.looks.indexOf(a.name) - VILC.looks.indexOf(b.name); });
+    var c = VILC.chars.filter(function (x) { return x.name === n; })[0];
+    var g = el('div', { class: 'vilgroup' }, '<h3>' + esc(n) + '<small>' + (c ? esc(c.home + ' · ' + c.look + ' · ') : '') + mine.length + '장</small></h3><div class="vilgrid"></div>');
+    mine.forEach(function (x) {
+      var it = el('div', { class: 'shopitem' }, '<button class="ph press" type="button" aria-label="크게 보기"><img loading="lazy" alt="' + esc(n + ' ' + x.name) + '" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.fileId) + '&sz=w400"></button>' +
+        '<div class="row"><span class="small" style="flex:1;min-width:0;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.name || '기타') + '</span><button class="pill line press fade" type="button">빼기</button></div>');
+      it.querySelector('.ph').onclick = function () { viewUrl('https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.fileId) + '&sz=w1600', n + ' · ' + (x.name || '')); };
+      it.querySelector('.pill').onclick = function () { call('asset_drop', { id: x.id, by: S.who }).then(function (dd) { renderAssets(dd); say('a-vil-msg', '뺐습니다.'); beep(); }).catch(function (e) { say('a-vil-msg', e.message, true); beep('warn'); }); };
+      g.querySelector('.vilgrid').appendChild(it);
+    });
+    box.appendChild(g);
+  });
+}
+var renderAssetsBase31 = renderAssets;
+renderAssets = function (d) { renderAssetsBase31(d); drawVillage(d); };
+$('a-vil-add').onclick = function () { $('a-vil-files').click(); };
+$('a-vil-files').onchange = function () { var fl = this.files; vilUpload(fl); this.value = ''; };
+dropZone($('a-vil-card'), vilUpload);
+$('a-vil-save').onclick = function () {
+  var b = this; b.disabled = true;
+  call('village_set', { notes: $('a-vil-notes').value, by: S.who }).then(function () { b.disabled = false; say('a-vil-msg', '메모를 저장했습니다. 다음 글과 팀 기획부터 쓰입니다.'); beep('done'); }).catch(function (e) { b.disabled = false; say('a-vil-msg', e.message, true); beep('warn'); });
+};
+/* 보관함: 영상에도 「잘 나옴」 — 고른 작업물은 에이전트 팀이 레퍼런스로 보고 2차·3차 창작을 기획한다 */
+var renderLibBase31 = renderLib;
+renderLib = function () {
+  renderLibBase31();
+  var list = LB.items.filter(function (i) { return LB.f === 'all' || (LB.f === 'posted' ? i.post && i.post.status === '발행됨' : LB.f === 'good' ? mk2(i, '사용') : LB.f === 'cand' ? mk2(i, '후보') : i.type === LB.f); });
+  var kids = $('l-list').children;
+  list.forEach(function (it, i) {
+    var c = kids[i]; if (it.type !== 'video' || !c || !c.classList.contains('libitem')) return;
+    var gb = el('button', { class: 'pill ' + (mk2(it, '사용') ? 'dark' : 'line') + ' press fade', type: 'button', 'aria-pressed': mk2(it, '사용') ? 'true' : 'false', style: 'height:40px;font-size:13px;align-self:flex-start' }, mk2(it, '사용') ? '잘 나옴 표시됨 · 빼기' : '잘 나옴 표시');
+    gb.onclick = function () { learnToggle(it, gb); };
+    c.appendChild(gb);
+  });
+  var lead = $('l-lead'); if (lead && LB.items.length) lead.textContent = lead.textContent.replace('잘 나옴 ', '잘 나옴 ').replace(/다음에 만들 때 예시로 참고하고/, '다음에 만들 때 예시로 참고하고 에이전트 팀이 레퍼런스로 이어 만들며');
+};
+if (LB.items && LB.items.length) renderLib();
+call('village_get').then(function (v) { $('a-vil-notes').value = v.notes || ''; }).catch(function () {});
+loadAssets();
+</script>
 </body>
 </html>
