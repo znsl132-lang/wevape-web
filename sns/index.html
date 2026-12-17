@@ -3460,5 +3460,185 @@ var balAt = 0, renderHomeBase34 = renderHome;
 renderHome = function () { var r = renderHomeBase34.apply(this, arguments); if (S.code && Date.now() - balAt > 60000) { balAt = Date.now(); loadBal(); } return r; };
 if (S.code) { balAt = Date.now(); loadBal(); }
 </script>
+<style>
+/* ── 35판: 회의 말풍선(카톡형) · 발언 등급 · 팀 기획 펼치기 · 홈 접기 · 회의 보고서 ──
+   자료: Lucian 078(채팅 말풍선, 25판에서 쓴 등장 움직임 그대로) · 044(아코디언: 0fr→1fr, 더하기→빼기, aria-expanded) · 019(칩 선택 색 채움)
+   움직임 값: 팀장 새 화면 UI 요소 모음 5-2 (작은 전환 200~300ms, cubic-bezier(0.2,0,0,1)) — 운영 화면이라 044의 .5s 를 .28s 로 줄임 */
+.rgrp{display:flex;flex-direction:column;gap:4px;max-width:92%}
+.rgrp.me{align-self:flex-end;align-items:flex-end}
+.rgrp .rmsg{max-width:100%}
+.rgrp .rmsg.cont{padding-left:46px}
+.rgrp .rmsg.cont .bub{border-radius:16px}
+.rgrp.me .rmsg.cont{padding-left:0}
+.rgrp .bub .lb{display:inline-block;font-size:11.5px;font-weight:800;color:var(--sub);background:#fff;border-radius:999px;padding:1px 8px;margin:0 6px 4px 0}
+.rgrp .bub .hd{display:block;font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.rgrp .bub.clamp .tx{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.rgrp .bub .mo{display:inline-flex;align-items:center;min-height:32px;margin-top:4px;padding:0 10px;border-radius:999px;border:0;background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--sub);cursor:pointer}
+.rgrp.me .bub{background:var(--yel);color:var(--ink)}.rgrp.me .bub b{color:#5C4500}.rgrp.me .bub a{color:#2B4196}
+.rsys{align-self:center;max-width:94%;text-align:center;font-size:12.5px;color:var(--sub);background:var(--soft);border-radius:12px;padding:8px 14px;line-height:1.55;white-space:pre-line}
+.rrate{display:flex;gap:6px;flex-wrap:wrap;padding-left:46px;margin-top:2px}
+.rrate button{min-height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:12px;font-weight:700;color:var(--sub);cursor:pointer;transition:background-color .25s cubic-bezier(.2,0,0,1),color .25s cubic-bezier(.2,0,0,1),box-shadow .25s cubic-bezier(.2,0,0,1)}
+.rrate button[aria-pressed=true][data-g=최고]{background:var(--ink);color:var(--yel);box-shadow:none}
+.rrate button[aria-pressed=true][data-g=좋음]{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok)}
+.rrate button[aria-pressed=true][data-g=보통]{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--sub)}
+.rrate button[aria-pressed=true][data-g=별로]{background:#FBEAE8;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
+.rrate .rs{font-size:11.5px;color:var(--mute);align-self:center}
+.plan .small.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.plan .pmo{align-self:flex-start;min-height:32px;padding:0 10px;border-radius:999px;border:0;background:var(--soft);font:inherit;font-size:12px;font-weight:700;color:var(--sub);cursor:pointer}
+/* 홈 접기 (044) */
+.fold-h{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;border-radius:8px}
+.fold-h:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.fold-h .pm{position:relative;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft)}
+.fold-h .pm::before,.fold-h .pm::after{content:'';position:absolute;left:6px;right:6px;top:10px;height:2px;border-radius:2px;background:var(--ink);transition:transform .28s cubic-bezier(.2,0,0,1)}
+.fold-h .pm::after{transform:rotate(90deg)}
+.fold-h[aria-expanded=true] .pm::after{transform:rotate(0deg)}
+.fold-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s cubic-bezier(.2,0,0,1)}
+.fold-b>.fold-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:inherit}
+.fold-b.shut{grid-template-rows:0fr}
+.fold-b.shut>.fold-in{visibility:hidden}
+/* 회의 보고서 */
+.mr .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mr .steps4 span{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:12px;color:var(--mute);font-weight:700}
+.mr .steps4 span b{font-size:13px;color:var(--sub)}
+.mr .steps4 span.done{background:var(--okbg);color:var(--ok)}.mr .steps4 span.done b{color:var(--ok)}
+.mr .steps4 span.now{background:var(--warnbg);color:var(--warn)}.mr .steps4 span.now b{color:var(--warn)}
+.mr .line{font-size:13px;color:var(--sub);line-height:1.6}
+.mr .pls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.mr .pl{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hair);border-radius:14px;padding:12px 14px}
+.mr .pl .tg{display:flex;gap:6px;flex-wrap:wrap}
+.mr .pl .tg span{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.mr .pl .tg span.win{background:var(--ink);color:var(--yel)}.mr .pl .tg span.chk{background:#FBEAE8;color:var(--bad)}
+.mr .pl h3{margin:0;font-size:15px;line-height:1.4}
+.mr .pl .hk{font-size:13px;color:var(--ink);line-height:1.55}
+.mr .pl .ev{font-size:12.5px;color:var(--mute);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:560px){.mr .steps4{grid-template-columns:repeat(2,1fr)}.rrate,.rgrp .rmsg.cont{padding-left:0}}
+@media (prefers-reduced-motion:reduce){.fold-b,.fold-h .pm::before,.fold-h .pm::after,.rrate button{transition:none}}
+</style>
+<script>
+/* ── 35판: 회의 말풍선 · 발언 등급 · 팀 기획 펼치기 · 홈 접기 · 회의 보고서 ── */
+var GRADES = ['최고', '좋음', '보통', '별로'];
+function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>'; }); }
+/* 긴 발언을 말풍선 여러 개로 나눈다: [머리말] · 번호 항목 · A안/B안 · 첫 줄/장면/근거 같은 항목 단위 */
+function splitSay(text) {
+  var t = String(text || '').replace(/\r/g, ''), head = '', m = /^\s*\[([^\]\n]{1,30})\]\s*/.exec(t);
+  if (m) { head = m[1]; t = t.slice(m[0].length); }
+  var lines = t.split('\n').map(function (l) { return l.trim(); }).filter(Boolean), parts = [], cur = null;
+  var start = /^(\d+\.\s|[A-Z]안\s|첫 줄:|장면:|근거:|이유:|담을 내용:|정답|반응 상위:|- )/;
+  lines.forEach(function (l) { if (!cur || start.test(l)) { cur = []; parts.push(cur); } cur.push(l); });
+  if (!parts.length) parts.push([t]);
+  return { head: head, parts: parts.map(function (ls) {
+    var first = ls[0], lab = '', mm = /^(첫 줄|장면|근거|이유|담을 내용|정답|반응 상위):\s*/.exec(first);
+    if (mm) { lab = mm[1]; ls = [first.slice(mm[0].length)].concat(ls.slice(1)); }
+    var body = ls.join('\n'); if (lab === '장면') body = body.replace(/\s\/\s/g, '\n');
+    return { lab: lab, body: body };
+  }) };
+}
+msgEl = function (m) {
+  var who = String(m.who), agent = !!WHO_CLS[who];
+  if (who === '진행') return el('div', { class: 'rsys' }, linkify(String(m.say).replace(/^\s*\[[^\]]*\]\s*/, '')));
+  var g = el('div', { class: 'rgrp' + (agent ? '' : ' me') }), sp = splitSay(m.say), time = esc(String(m.at || '').slice(11));
+  sp.parts.forEach(function (p, i) {
+    var w = el('div', { class: 'rmsg' + (agent ? '' : ' me') + (i ? ' cont' : '') }), long = p.body.length > 260 || p.body.split('\n').length > 6;
+    w.innerHTML = (i ? '' : '<span class="who ' + (WHO_CLS[who] || '') + '" aria-hidden="true">' + esc(who.slice(0, 2)) + '</span>') +
+      '<div class="bub' + (long ? ' clamp' : '') + '">' + (i ? '' : '<b>' + esc(who) + (time ? ' · ' + time : '') + '</b>' + (sp.head ? '<span class="hd">' + esc(sp.head) + '</span>' : '')) +
+      (p.lab ? '<span class="lb">' + esc(p.lab) + '</span>' : '') + '<span class="tx">' + linkify(p.body) + '</span>' + (long ? '<button class="mo" type="button" aria-expanded="false">더 보기</button>' : '') + '</div>';
+    var mo = w.querySelector('.mo');
+    if (mo) mo.onclick = function () { var b = w.querySelector('.bub'), open = b.classList.toggle('clamp'); mo.textContent = open ? '더 보기' : '접기'; mo.setAttribute('aria-expanded', open ? 'false' : 'true'); };
+    g.appendChild(w);
+  });
+  if (agent && m.id) g.appendChild(rateRow(m));
+  return g;
+};
+function rateRow(m) {
+  var row = el('div', { class: 'rrate', role: 'group', 'aria-label': who2(m) + ' 발언 등급' });
+  var draw = function () { [].forEach.call(row.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b.dataset.g === m.rate ? 'true' : 'false'); }); };
+  GRADES.forEach(function (gr) {
+    var b = el('button', { type: 'button', 'data-g': gr, 'aria-pressed': 'false' }, gr);
+    b.onclick = function () {
+      var next = m.rate === gr ? '' : gr, prev = m.rate; m.rate = next; draw();
+      call('room_rate', { room: S.room, id: m.id, grade: next, by: S.who }).then(function () { beep(); say('roommsg', next ? '「' + next + '」로 매겼습니다. 다음 회의부터 이 평가를 보고 방향을 잡습니다.' : '등급을 뺐습니다.'); })
+        .catch(function (e) { m.rate = prev; draw(); say('roommsg', e.message, true); beep('warn'); });
+    };
+    row.appendChild(b);
+  });
+  draw(); return row;
+}
+function who2(m) { return String(m.who); }
+/* 팀 기획: 근거가 길면 세 줄만 보이고 펼친다 */
+var renderTeamBase35 = renderTeam;
+renderTeam = function (d) {
+  renderTeamBase35(d);
+  [].forEach.call($('plans').querySelectorAll('.plan'), function (row, i) {
+    var p = (d.plans || [])[i], ev = row.querySelector('.small'); if (!ev) return;
+    if (p && p.hook) ev.insertAdjacentHTML('beforebegin', '<span class="small" style="color:var(--ink)">첫 줄: ' + esc(p.hook) + '</span>');
+    if (ev.textContent.length > 120) {
+      ev.classList.add('clamp'); var b = el('button', { class: 'pmo', type: 'button', 'aria-expanded': 'false' }, '근거 펼치기');
+      b.onclick = function () { var open = ev.classList.toggle('clamp'); b.textContent = open ? '근거 펼치기' : '접기'; b.setAttribute('aria-expanded', open ? 'false' : 'true'); };
+      ev.insertAdjacentElement('afterend', b);
+    }
+  });
+};
+/* 홈: 카드 제목을 눌러 접고 편다. 접은 상태는 이 기기에 기억한다 */
+function foldCard(card, key) {
+  if (!card || card.dataset.fold) return; var h2 = card.querySelector('h2'); if (!h2) return;
+  var head = h2; while (head.parentNode !== card) head = head.parentNode;
+  card.dataset.fold = key;
+  var body = el('div', { class: 'fold-b' }), inner = el('div', { class: 'fold-in' }); body.appendChild(inner);
+  var cs = getComputedStyle(card); inner.style.gap = cs.gap;
+  var n = head.nextSibling; while (n) { var nx = n.nextSibling; inner.appendChild(n); n = nx; }
+  card.appendChild(body);
+  h2.classList.add('fold-h'); h2.setAttribute('role', 'button'); h2.setAttribute('tabindex', '0');
+  h2.insertAdjacentHTML('afterbegin', '<span class="pm" aria-hidden="true"></span>');
+  var set = function (open) { body.classList.toggle('shut', !open); h2.setAttribute('aria-expanded', open ? 'true' : 'false'); if (!open) card.style.gap = '0px'; else card.style.gap = ''; };
+  set(mem('fold.' + key) !== '0');
+  var tog = function () { var open = h2.getAttribute('aria-expanded') !== 'true'; set(open); mem('fold.' + key, open ? '1' : '0'); beep(); };
+  h2.onclick = tog; h2.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
+}
+/* 홈: 에이전트 회의 보고서 */
+(function () {
+  var card = el('div', { class: 'card mr', id: 'mrcard', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px"><div><h2>에이전트 회의 보고서</h2><div class="small" style="margin-top:4px" id="mrsub">불러오는 중입니다</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill line press fade" id="mropen" type="button">회의 전문 보기</button><button class="pill dark press fade" id="mrgo" type="button">에이전트 실로</button></div></div>' +
+    '<div class="steps4" id="mrsteps"></div><div class="line" id="mrline"></div><div class="pls" id="mrpls"></div><div class="line" id="mrweek"></div>');
+  var b = $('balcard'); b.parentNode.insertBefore(card, b.nextSibling);
+})();
+var MR = { room: '' };
+function loadMeetReport() {
+  return call('meet_info').then(function (info) {
+    var last = info.daily && info.daily.last;
+    if (!last || !last.room) { $('mrsub').textContent = '아직 연 데일리 회의가 없습니다. 에이전트 실에서 「지금 데일리 회의」를 눌러 주세요.'; $('mrsteps').innerHTML = ''; $('mrpls').innerHTML = ''; $('mrline').textContent = ''; return; }
+    MR.room = last.room;
+    return Promise.all([call('team_list'), call('room_get', { room: last.room })]).then(function (r) { renderMeetReport(info, r[0], r[1]); });
+  }).catch(function (e) { $('mrsub').textContent = e.message; });
+}
+function renderMeetReport(info, team, room) {
+  var plans = info.daily.plans || [], full = {}; (team.plans || []).forEach(function (p) { full[p.id] = p; });
+  var made = plans.filter(function (p) { return !/만들 차례|만드는 중/.test(p.status); }).length, cmp = plans.some(function (p) { return p.cmp && !/채점 안 함/.test(p.cmp); }), box = plans.some(function (p) { return /검토 대기/.test(p.status) && /1등|통과/.test(p.cmp); });
+  var cost = info.cost && info.cost[MR.room];
+  $('mrsub').textContent = (room.title || MR.room) + (info.daily.last.by ? ' · 연 사람 ' + info.daily.last.by : '') + (cost ? ' · 든 비용 약 ' + Number(cost).toFixed(2) + '달러' : '') + (info.on ? ' · 정기 회의 켜짐' : ' · 정기 회의 꺼짐');
+  var st = [['회의', '두 안 정함', true], ['제작', made + ' / ' + plans.length + '건', made >= plans.length && plans.length > 0], ['비교 채점', cmp ? '끝남' : '대기', cmp], ['검토함', box ? '1건 들어감' : '대기', box]];
+  var now = st.findIndex(function (s) { return !s[2]; });
+  $('mrsteps').innerHTML = st.map(function (s, i) { return '<span class="' + (s[2] ? 'done' : i === now ? 'now' : '') + '"><b>' + (i + 1) + '. ' + s[0] + '</b>' + esc(s[1]) + '</span>'; }).join('');
+  var react = (room.messages || []).filter(function (m) { return /^\s*\[지난 반응\]/.test(m.say); })[0];
+  $('mrline').innerHTML = react ? '<b>지난 반응</b> · ' + esc(String(react.say).replace(/^\s*\[지난 반응\]\s*/, '').split('\n')[0]) : '';
+  $('mrpls').innerHTML = '';
+  plans.forEach(function (p, i) {
+    var f = full[p.id] || {}, chk = /확인(이)? 필요/.test(String(f.evidence || '')), win = /1등|통과/.test(p.cmp);
+    var c = el('div', { class: 'pl' }, '<div class="tg"><span>' + String.fromCharCode(65 + i) + '안</span><span>' + esc(p.format) + '</span><span>' + esc(p.status) + '</span>' + (p.cmp ? '<span class="' + (win ? 'win' : '') + '">' + esc(p.cmp) + '</span>' : '') + (chk ? '<span class="chk">확인 필요</span>' : '') + '</div>' +
+      '<h3>' + esc(p.topic) + '</h3>' + (f.hook ? '<div class="hk">' + esc(f.hook) + '</div>' : '') + (f.evidence ? '<div class="ev">' + esc(f.evidence) + '</div>' : ''));
+    $('mrpls').appendChild(c);
+  });
+  var wk = info.weekly && info.weekly.notes;
+  $('mrweek').innerHTML = wk && (wk.summary || wk.next) ? '<b>위클리</b> · ' + esc(String(wk.summary || wk.next).slice(0, 200)) : '';
+}
+$('mrgo').onclick = function () { go('room'); };
+$('mropen').onclick = function () { if (!MR.room) return go('room'); go('room'); openRoom(MR.room); };
+foldCard($('balcard'), 'bal'); foldCard($('mrcard'), 'meet');
+[].forEach.call(document.querySelectorAll('#p-home > .card'), function (c, i) { if (c.id !== 'balcard' && c.id !== 'mrcard') foldCard(c, 'home' + i); });
+(function () { var pw = $('posts'); if (pw) foldCard(pw.parentNode, 'posts'); })();
+var mrAt = 0, renderHomeBase35 = renderHome;
+renderHome = function () { var r = renderHomeBase35.apply(this, arguments); if (S.code && Date.now() - mrAt > 60000) { mrAt = Date.now(); loadMeetReport(); } return r; };
+if (S.code) { mrAt = Date.now(); loadMeetReport(); }
+</script>
 </body>
 </html>
