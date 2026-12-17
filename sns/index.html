@@ -3092,7 +3092,266 @@ call('village_get').then(function (v) { $('a-vil-notes').value = v.notes || ''; 
 loadAssets();
 </script>
 <style>
-/* ── 32판: 보관함에 넣기 ── */
+/* ── 32판: 정기 회의 · 친구 카드 · 제품 카드 ── */
+.mt{display:flex;flex-direction:column;gap:12px}
+.mt .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.mt .hd>div{flex:1 1 180px;min-width:0}
+.mtsteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.mtsteps li{display:flex;align-items:flex-start;gap:10px;font-size:13px;padding:7px 0;color:var(--sub);line-height:1.5;border-top:1px solid var(--hair)}
+.mtsteps li:first-child{border-top:0}
+.mtsteps li>i{flex:none;width:18px;height:18px;border-radius:50%;margin-top:1px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;transition:background-color 220ms var(--ease),box-shadow 220ms var(--ease)}
+.mtsteps li.done>i{background:var(--ink);box-shadow:none}
+.mtsteps li.done>i::after{content:"";width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.mtsteps li.now>i{box-shadow:inset 0 0 0 2px var(--ink);background:var(--yel)}
+.mtsteps li.bad>i{background:var(--bad);box-shadow:none}
+.mtsteps li>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mtsteps li b{color:var(--ink);font-weight:700}
+.mtsteps li .sm{font-size:12px;color:var(--mute)}
+.mtacts{display:flex;gap:8px;flex-wrap:wrap}
+.mtacts .pill{height:44px;font-size:13px}
+.pill[data-arm=true]{background:var(--yel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.wbars{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:12px;color:var(--sub)}
+.wbars .wbar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
+.wbars .wbar i{display:block;height:100%;background:var(--ink);border-radius:99px;transform-origin:left center;transition:transform 300ms var(--ease)}
+.wbars b{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:800;text-align:right;min-width:2ch}
+.cmpb{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--soft);color:var(--sub);align-self:flex-start;line-height:1.4}
+.cmpb.win{background:var(--okbg);color:var(--ok)}
+.cmpb.lose{background:var(--warnbg);color:var(--warn)}
+.wkbox{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13px;color:var(--sub);line-height:1.7}
+.wkbox h4{margin:6px 0 0;font-size:12px;font-weight:800;color:var(--ink)}
+.wkbox ol,.wkbox ul{margin:0;padding-left:18px}
+/* 친구 카드 — Lucian 044 아코디언: 하나만 열리고 더하기가 빼기로 */
+.fc{border-top:1px solid var(--hair)}
+.fc:first-child{border-top:0}
+.fc>button{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 2px;border-radius:10px}
+.fc>button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fc>button .nm{font-size:15px;font-weight:800;color:var(--ink);flex:none;min-width:2.6em}
+.fc>button .sm{flex:1;min-width:0;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc>button .pm{flex:none;width:14px;height:14px;position:relative}
+.fc>button .pm::before,.fc>button .pm::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:var(--ink);transition:transform 220ms var(--ease)}
+.fc>button .pm::after{transform:rotate(90deg)}
+.fc>button[aria-expanded=true] .pm::after{transform:rotate(0deg)}
+.fc .bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows 260ms var(--ease)}
+.fc .bd>div{overflow:hidden;min-height:0}
+.fc[data-open=true] .bd{grid-template-rows:1fr}
+.fc .in2{display:flex;flex-direction:column;gap:12px;padding:4px 2px 16px}
+.fc .off{font-size:13px;color:var(--sub);background:var(--bg);border-radius:12px;padding:10px 12px;line-height:1.7}
+.fc .edited{font-size:11px;font-weight:800;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:2px 8px;flex:none}
+.fc .two,.pcf .two{display:flex;gap:10px;flex-wrap:wrap}
+.fc .two>label{flex:1 1 180px}
+.story{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--sub);line-height:1.6}
+.story>div{display:flex;gap:10px;align-items:baseline}
+.story>div>b{flex:none;color:var(--ink);font-variant-numeric:tabular-nums;font-size:12px;min-width:3.4em}
+.story>div>span{flex:1;min-width:0}
+/* 제품 카드 */
+.pclist{display:flex;flex-direction:column;gap:12px}
+.pci{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--hair);padding-top:12px;flex-wrap:wrap}
+.pci:first-child{border-top:0;padding-top:0}
+.pci .ph{width:64px;height:64px;border-radius:12px;background:var(--soft);flex:none;overflow:hidden;display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.pci .ph img{width:100%;height:100%;object-fit:contain}
+.pci .tx{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub);line-height:1.6}
+.pci .tx .nmr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pci .tx .nmr b{font-size:15px;color:var(--ink)}
+.pci .pcacts{display:flex;gap:6px;flex:none;margin-left:auto}
+.pci .pcacts .pill{height:40px;font-size:12.5px;padding:0 14px}
+.stk{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--okbg);color:var(--ok)}
+.stk.no{background:var(--soft);color:var(--mute)}
+.pcf{border-top:1px solid var(--hair);padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.pcf .two>label:first-child{flex:2 1 200px}.pcf .two>label:last-child{flex:1 1 140px}
+.pcf .ck{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700;color:var(--sub);min-height:44px}
+.pcf .ck input{width:20px;height:20px;accent-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.fc .bd,.fc>button .pm::after,.mtsteps li>i,.wbars .wbar i{transition:none}}
+</style>
+<script>
+/* ── 32판: 정기 회의(데일리·위클리) · 비교 채점 표시 · 친구 카드 · 제품 카드 ──
+ * 돈이 드는 단추는 확인 창 대신 「한 번 더 누르면 시작」(4초 안에 다시 누름) */
+var MT = { info: null };
+function arm32(b, label) {
+  if (b.getAttribute('data-arm') === 'true') { clearTimeout(b._armT); b.setAttribute('data-arm', 'false'); b.textContent = b._armText; return true; }
+  b._armText = b.textContent; b.setAttribute('data-arm', 'true'); b.textContent = label; beep();
+  b._armT = setTimeout(function () { b.setAttribute('data-arm', 'false'); b.textContent = b._armText; }, 4000);
+  return false;
+}
+function usd32(v) { return (Math.round((Number(v) || 0) * 100) / 100).toFixed(2) + '달러'; }
+(function () {
+  var side = document.querySelector('#p-room .side'); if (!side) return;
+  var card = el('div', { class: 'card mt', id: 'mtcard' },
+    '<div class="hd"><div><h2>정기 회의</h2><div class="small" id="mtline" style="margin-top:4px">불러오는 중입니다</div></div></div>' +
+    '<ol class="mtsteps" id="mtsteps" aria-label="오늘 데일리 회의 진행"></ol>' +
+    '<div class="mtacts"><button class="pill dark press fade" id="mtstep" type="button" hidden>다음 단계</button><button class="pill soft press fade" id="mtopen" type="button" hidden>회의 보기</button></div>' +
+    '<div class="mtacts"><button class="pill line press fade" id="mtday" type="button">지금 데일리 회의</button><button class="pill line press fade" id="mtweek" type="button">지금 위클리 회의</button></div>' +
+    '<div class="say" id="mtmsg" role="status"></div>' +
+    '<details><summary class="small" style="font-weight:700;cursor:pointer;min-height:32px">이번 주 기준 (위클리 회의 결론)</summary><div class="wkbox" id="mtweekly"></div></details>' +
+    '<details><summary class="small" style="font-weight:700;cursor:pointer;min-height:32px">채점 무게 · 드는 값</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:10px"><div class="wbars" id="mtw"></div><div class="small" id="mtcost"></div></div></details>');
+  side.insertBefore(card, side.firstChild);
+  card.querySelector('.hd').appendChild($('teamsw'));                 /* 팀 자동 스위치 = 정기 회의 스위치 */
+  var old = $('teamrun'); if (old) { old.hidden = true; var h = old.closest('.card') && old.closest('.card').querySelector('h2'); if (h) h.textContent = '팀 기획'; }
+})();
+function mtStep(cls, title, sub) { var li = el('li', { class: cls || '' }, '<i aria-hidden="true"></i><span><b>' + esc(title) + '</b>' + (sub ? '<span class="sm">' + esc(sub) + '</span>' : '') + '</span>'); $('mtsteps').appendChild(li); return li; }
+function mtRender(d) {
+  MT.info = d;
+  var sw = $('teamsw'); sw.setAttribute('aria-pressed', d.on ? 'true' : 'false'); sw.textContent = d.on ? '정기 회의 켜짐' : '정기 회의 꺼짐'; sw.className = 'pill press fade ' + (d.on ? 'dark' : 'line');
+  var last = d.daily.last, plans = d.daily.plans || [];
+  $('mtline').textContent = (d.on ? '켜짐 · ' : '꺼짐 · 손으로만 엽니다 · ') + '데일리 ' + d.daily.when + ' · 위클리 ' + d.weekly.when + (d.weekly.last ? ' (지난번 ' + String(d.weekly.last).slice(5) + ')' : '');
+  $('mtsteps').innerHTML = '';
+  if (!last) mtStep('', '아직 연 데일리 회의가 없습니다', '회의(지난 반응 → 오늘의 주인공과 두 안) → 두 건 제작 → 타사 상위 글과 비교 채점 → 이긴 한 건만 검토함');
+  else {
+    var first = plans.filter(function (p) { return !p.redo; }), redo = plans.filter(function (p) { return p.redo; }), todo = null;
+    plans.forEach(function (p) { if (!todo && /만들 차례/.test(p.status)) todo = p; });
+    mtStep('done', '회의 · ' + String(last.day).slice(5) + (last.by && last.by !== '정기' ? ' · ' + last.by : ' · 정기'), first.length ? '두 안을 정했습니다' : '만들 안이 나오지 않았습니다');
+    var line = function (p, label) {
+      var bad = /^실패/.test(p.status), made = !/만들 차례|만드는 중/.test(p.status);
+      return mtStep(bad ? 'bad' : made ? 'done' : (todo === p ? 'now' : ''), label + ' · ' + p.topic, p.status + (p.cmp ? ' · 비교 ' + p.cmp : ''));
+    };
+    first.forEach(function (p, i) { line(p, 'ABC'.charAt(i) + '안 제작'); });
+    var cmped = first.some(function (p) { return p.cmp; });
+    if (first.length) mtStep(cmped ? 'done' : d.daily.next === 'compare' ? 'now' : '', '비교 채점', cmped ? first.map(function (p, i) { return 'ABC'.charAt(i) + ' ' + (p.cmp || '-'); }).join(' · ') : '두 건이 다 나오면 타사 상위 글과 같은 항목으로');
+    redo.forEach(function (p) { line(p, '다시 만든 안'); });
+    var win = plans.filter(function (p) { return /1등|통과/.test(p.cmp); })[0], stop = plans.some(function (p) { return /오늘은 올리지 않음/.test(p.cmp); });
+    if (first.length) mtStep(win ? 'done' : stop ? 'bad' : '', win ? (/제품/.test(win.status) ? '사람 확인(제품 글)' : '검토함에 들어감') : stop ? '오늘은 올리지 않음' : '검토함', win ? win.topic : stop ? '다시 만든 안도 기준 미달' : '이긴 한 건만 들어갑니다');
+  }
+  var nb = $('mtstep'); nb.hidden = !d.daily.next; nb.setAttribute('data-arm', 'false');
+  nb.textContent = d.daily.next === 'make' ? '다음 단계 · 한 건 만들기' : '다음 단계 · 비교 채점';
+  $('mtopen').hidden = !last;
+  var wk = d.weekly.notes, wb = $('mtweekly');
+  wb.innerHTML = !wk ? '<div>아직 위클리 회의가 없습니다. 월요일 아침에 지난주 성적표를 보고 이번 주 기준을 정합니다.</div>' :
+    '<div><b style="color:var(--ink)">' + esc(wk.at) + '</b> · ' + esc(wk.report) + '</div>' +
+    (wk.rules && wk.rules.length ? '<h4>이번 주 기준</h4><ul>' + wk.rules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
+    (wk.next && wk.next.length ? '<h4>이야기 흐름</h4><ol>' + wk.next.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ol>' : '') +
+    (wk.enough ? '' : '<div class="small">반응 숫자가 5건 미만이라 채점 무게는 그대로 두었습니다.</div>');
+  var w = d.weights || {}, wbx = $('mtw'); wbx.innerHTML = '';
+  (d.keys || []).forEach(function (k) { wbx.insertAdjacentHTML('beforeend', '<span>' + esc(d.names[k]) + '</span><span class="wbar"><i style="transform:scaleX(' + Math.min(1, (w[k] || 0) / 40) + ')"></i></span><b>' + (w[k] || 0) + '</b>'); });
+  var cs = Object.keys(d.cost || {}).sort().reverse().slice(0, 5);
+  $('mtcost').textContent = '통과 ' + d.min + '점 · 규제 안전 ' + d.safeMin + '점 이상. ' + (d.estimate ? '예상: 데일리 회의 하루 약 ' + usd32(d.estimate.daily) + ', 위클리 약 ' + usd32(d.estimate.weekly) + '. ' : '') + (cs.length ? '실제: ' + cs.map(function (k) { return k.replace(/^([DW])(\d{4})(\d{2})(\d{2})/, function (m, t, y, mo, da) { return mo + '-' + da + (t === 'D' ? ' 데일리' : ' 위클리'); }) + ' ' + usd32(d.cost[k]); }).join(' · ') : '아직 실제 금액 기록이 없습니다.');
+}
+function loadMeet() { return call('meet_info').then(mtRender).catch(function (e) { say('mtmsg', e.message, true); }); }
+function mtAfter(r, text) { if (r && r.info) mtRender(r.info); loadTeam(); if (typeof roomListLoad === 'function') roomListLoad(); say('mtmsg', text + (r && r.cost && r.cost.usd != null ? ' · 이번에 ' + usd32(r.cost.usd) : '')); beep('done'); }
+$('mtday').onclick = function () {
+  var b = this; if (!arm32(b, '한 번 더 누르면 회의 시작 · 약 0.13달러')) return;
+  b.disabled = true; say('mtmsg', '조사·기획 담당이 데일리 회의 중입니다. 1~2분 걸립니다.');
+  call('meet_daily_now', { by: S.who }).then(function (r) { mtAfter(r, r.plans.length ? '회의를 마쳤습니다. 두 안을 「만들 차례」로 올렸습니다.' : '회의를 마쳤지만 만들 안이 나오지 않았습니다.'); }).catch(function (e) { say('mtmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+$('mtweek').onclick = function () {
+  var b = this; if (!arm32(b, '한 번 더 누르면 시작 · 약 0.08달러')) return;
+  b.disabled = true; say('mtmsg', '지난 7일 숫자로 위클리 회의 중입니다. 1분쯤 걸립니다.');
+  call('meet_weekly_now', { by: S.who }).then(function (r) { mtAfter(r, '위클리 회의를 마쳤습니다. 이번 주 기준을 바꿨습니다.'); var dt = document.querySelector('#mtcard details'); if (dt) dt.open = true; }).catch(function (e) { say('mtmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+$('mtstep').onclick = function () {
+  var b = this, mk = MT.info && MT.info.daily.next === 'make';
+  if (!arm32(b, mk ? '한 번 더 누르면 만들기 · 약 0.35달러 · 2~4분' : '한 번 더 누르면 채점 · 약 0.07달러')) return;
+  b.disabled = true; say('mtmsg', mk ? '한 건을 만드는 중입니다. 그림 2~3장과 글이라 2~4분 걸립니다.' : '두 건을 타사 상위 글과 함께 채점하는 중입니다. 1분쯤 걸립니다.');
+  call('meet_step', { by: S.who }).then(function (r) {
+    var t = r.step === 'make' ? '「' + r.topic + '」을 만들었습니다.' : r.step === 'compare' && r.result ? (r.result.winner ? '채점을 마쳤습니다. ' + r.result.winner + '안이 이겼습니다.' : r.result.redo ? '두 안 모두 기준 미달이라 한 번 다시 만들 안을 올렸습니다.' : r.result.none ? '채점할 작업물이 없습니다.' : '다시 만든 안도 기준 미달이라 오늘은 올리지 않습니다.') : '할 단계가 없습니다.';
+    mtAfter(r, t);
+  }).catch(function (e) { say('mtmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+$('mtopen').onclick = function () { var l = MT.info && MT.info.daily.last; if (l && l.room) openRoom(l.room); };
+$('teamsw').onclick = function () {
+  var b = this, on = b.getAttribute('aria-pressed') !== 'true';
+  if (on && !arm32(b, '한 번 더 누르면 켜기 · 하루 약 ' + usd32(MT.info && MT.info.estimate ? MT.info.estimate.daily : 0.9))) return;
+  b.disabled = true;
+  call('team_set', { on: on, by: S.who }).then(function (d) { renderTeam(d); say('mtmsg', on ? '정기 회의를 켰습니다. 매일 새벽 5시쯤 데일리 회의가 열리고, 매시간 한 건씩 만듭니다. 발행은 하지 않습니다.' : '정기 회의를 껐습니다.'); beep('done'); }).catch(function (e) { say('mtmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+/* 팀 목록: 비교 채점 결과를 검토함과 기획에 붙인다 */
+var renderTeamBase32 = renderTeam;
+renderTeam = function (d) {
+  renderTeamBase32(d);
+  var sw = $('teamsw'); sw.textContent = d.on ? '정기 회의 켜짐' : '정기 회의 꺼짐';
+  $('teamline').textContent = (d.seasons && d.seasons.length ? '다가오는 시즌: ' + d.seasons.slice(0, 3).map(function (s) { return s.name + '(' + s.left + '일)'; }).join(', ') + ' · ' : '') + '정기 회의·에이전트 실에서 정한 안입니다. 데일리 회의 안은 비교 채점에서 이긴 글만 검토함에 들어갑니다';
+  var cls = function (c) { return /1등|통과/.test(c) ? 'win' : /탈락|미달/.test(c) ? 'lose' : ''; };
+  var bk = $('box').children; (d.box || []).forEach(function (p, i) { var c = bk[i]; if (c && p.cmp) c.insertBefore(el('span', { class: 'cmpb ' + cls(p.cmp) }, esc('데일리 회의 비교 ' + p.cmp)), c.children[1] || null); });
+  var pk = $('plans').children; (d.plans || []).slice(0, 8).forEach(function (p, i) { var c = pk[i]; if (c && p.cmp) c.appendChild(el('span', { class: 'cmpb ' + cls(p.cmp) }, esc('비교 ' + p.cmp))); });
+  loadMeet();
+};
+
+/* ── 설정 탭: 친구 카드 · 이야기 흐름 ── */
+(function () {
+  var msg = $('a-msg'); if (!msg) return;
+  msg.parentNode.insertBefore(el('div', { class: 'card', id: 'a-fc-card', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div><h2>친구 카드 · 이야기 흐름</h2><div class="small" style="margin-top:4px">에이전트가 회의·글·그림마다 읽는 버블빌리지 친구 설정입니다. 좋아하는 것·싫어하는 것·행동·표정은 세로 인물 소개 영상에서 가져왔고, 고치면 다음 회의부터 쓰입니다. 맡은 일·성격·말버릇은 공식 설정이라 여기서 바꾸지 않습니다.</div></div>' +
+    '<div id="a-fc-list"><div class="empty">불러오는 중입니다</div></div><div class="say" id="a-fc-msg" role="status"></div>' +
+    '<div style="border-top:1px solid var(--hair);padding-top:14px"><h3 style="margin:0 0 10px;font-size:14px;font-weight:800">이야기 흐름</h3><div class="story" id="a-story"></div></div>'), msg);
+  msg.parentNode.insertBefore(el('div', { class: 'card', id: 'a-pc-card', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div><h2>제품 카드</h2><div class="small" style="margin-top:4px">신제품·제품 이야기를 할 때 에이전트가 쓰는 유일한 근거입니다. 적힌 사실만 쓰고, 맛·향·효능이 든 줄은 저장은 되지만 에이전트에게 넘기지 않습니다. 카드에 있는 제품이 나오는 글·그림은 제품 글이라 확인 창을 거쳐 올립니다. 위 「제품 사진」 칸에 같은 이름으로 넣은 사진이 이어집니다.</div></div>' +
+    '<div class="pclist" id="a-pc-list"><div class="empty">불러오는 중입니다</div></div>' +
+    '<div class="pcf"><h3 style="margin:0;font-size:14px;font-weight:800" id="a-pc-ftitle">새 제품 카드</h3>' +
+      '<div class="two"><label class="f" for="a-pc-name">제품 이름<input type="text" id="a-pc-name" maxlength="40" list="a-pc-names" placeholder="예: 그래피티 C" autocomplete="off"></label><label class="f" for="a-pc-rel">출시 시기<input type="text" id="a-pc-rel" maxlength="40" placeholder="예: 2027년 1월"></label></div><datalist id="a-pc-names"></datalist>' +
+      '<label class="f" for="a-pc-feat">특징 (한 줄에 하나)<textarea id="a-pc-feat" maxlength="600" style="min-height:96px" placeholder="예: 한 손에 쥐는 납작한 몸체&#10;색 네 가지"></textarea></label>' +
+      '<label class="f" for="a-pc-chg">이전과 달라진 점 (있을 때만)<textarea id="a-pc-chg" maxlength="400" style="min-height:64px"></textarea></label>' +
+      '<label class="ck" for="a-pc-stock"><input type="checkbox" id="a-pc-stock" checked>재고 있음 — 끄면 에이전트가 이 제품을 다루지 않습니다</label>' +
+      '<div class="mtacts"><button class="pill dark press fade" id="a-pc-save" type="button">카드 저장</button><button class="pill line press fade" id="a-pc-new" type="button" hidden>새 카드로</button></div></div>' +
+    '<div class="say" id="a-pc-msg" role="status"></div>'), msg);
+})();
+var FC = { open: '' };
+function fcRender(v) {
+  var box = $('a-fc-list'); if (!box) return; box.innerHTML = '';
+  (v.cards || []).forEach(function (c) {
+    var it = el('div', { class: 'fc', 'data-open': FC.open === c.name ? 'true' : 'false' }), rid = 'fcb-' + c.name;
+    it.innerHTML = '<button type="button" aria-expanded="' + (FC.open === c.name) + '" aria-controls="' + esc(rid) + '"><span class="nm">' + esc(c.name) + '</span><span class="sm">' + esc(c.home.replace(/점$/, '') + ' · 좋아함 ' + c.like + ' · 싫어함 ' + c.dislike) + '</span>' + (c.edited ? '<span class="edited">고침</span>' : '') + '<span class="pm" aria-hidden="true"></span></button>' +
+      '<div class="bd" id="' + esc(rid) + '" role="region" aria-label="' + esc(c.name + ' 카드') + '"><div><div class="in2">' +
+      '<div class="off">' + esc(c.look + ' · ' + c.home + ' · ' + c.job) + '<br>성격: ' + esc(c.mood) + '<br>말버릇: 「' + esc(c.say) + '」 · 단짝·티격태격: ' + esc(c.pair) + '</div>' +
+      '<div class="two"><label class="f">좋아하는 것<input type="text" data-k="like" maxlength="200" value="' + esc(c.like) + '"></label><label class="f">싫어하는 것<input type="text" data-k="dislike" maxlength="200" value="' + esc(c.dislike) + '"></label></div>' +
+      '<label class="f">영상 속 행동<textarea data-k="act" maxlength="200" style="min-height:72px">' + esc(c.act) + '</textarea></label>' +
+      '<label class="f">표정<input type="text" data-k="face" maxlength="200" value="' + esc(c.face) + '"></label>' +
+      '<div class="mtacts"><button class="pill dark press fade" data-a="save" type="button">저장</button>' + (c.edited ? '<button class="pill line press fade" data-a="reset" type="button">영상 설정으로 되돌리기</button>' : '') + '</div></div></div></div>';
+    var head = it.querySelector('button');
+    head.onclick = function () {
+      var open = it.getAttribute('data-open') !== 'true';
+      [].forEach.call(box.querySelectorAll('.fc'), function (o) { o.setAttribute('data-open', 'false'); o.querySelector('button').setAttribute('aria-expanded', 'false'); });
+      it.setAttribute('data-open', open ? 'true' : 'false'); head.setAttribute('aria-expanded', open ? 'true' : 'false'); FC.open = open ? c.name : '';
+    };
+    head.onkeydown = function (ev) { if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return; var hs = [].slice.call(box.querySelectorAll('.fc>button')), i = hs.indexOf(head) + (ev.key === 'ArrowDown' ? 1 : -1); if (hs[i]) { ev.preventDefault(); hs[i].focus(); } };
+    var send = function (body, btn, ok) { btn.disabled = true; body.name = c.name; body.by = S.who; call('village_card_set', body).then(function (d) { fcRender(d); say('a-fc-msg', ok); beep('done'); }).catch(function (e) { btn.disabled = false; say('a-fc-msg', e.message, true); beep('warn'); }); };
+    it.querySelector('[data-a=save]').onclick = function () { var body = {}; [].forEach.call(it.querySelectorAll('[data-k]'), function (x) { body[x.getAttribute('data-k')] = x.value; }); send(body, this, c.name + ' 카드를 저장했습니다. 다음 회의·글부터 쓰입니다.'); };
+    var rs = it.querySelector('[data-a=reset]'); if (rs) rs.onclick = function () { send({ reset: true }, this, c.name + ' 카드를 영상 설정으로 되돌렸습니다.'); };
+    box.appendChild(it);
+  });
+  var st = $('a-story'); if (!st) return;
+  var rows = ['<div><b>1편</b><span>2026-12-16 「첫눈 오는 날 버블빌리지에 열 명이 이사 왔어요」 가로 소개 영상 — 올림</span></div>', '<div><b>2편</b><span>세로 인물 소개 영상(열 명을 한 명씩, 좋아하는 것·싫어하는 것) — 담당자가 올릴 차례</span></div>'];
+  (v.story || []).filter(function (s) { return s.id !== 'PMXPU9DD1OGZ'; }).forEach(function (s) { rows.push('<div><b>' + esc(String(s.at).slice(5)) + '</b><span>' + esc((s.names && s.names.length ? s.names.join('·') + ' · ' : '') + s.line) + '</span></div>'); });
+  rows.push('<div class="small" style="display:block">올린 버블빌리지 글은 여기에 저절로 이어 붙고, 에이전트는 이 다음 이야기를 기획합니다.</div>');
+  st.innerHTML = rows.join('');
+}
+/* 제품 카드 */
+var PC = { edit: null, cards: [] };
+function pcForm(c) {
+  PC.edit = c || null;
+  $('a-pc-ftitle').textContent = c ? '「' + c.name + '」 고치기' : '새 제품 카드';
+  $('a-pc-name').value = c ? c.name : ''; $('a-pc-rel').value = c ? c.release : ''; $('a-pc-feat').value = c ? c.feature : ''; $('a-pc-chg').value = c ? c.change : ''; $('a-pc-stock').checked = c ? c.stock : true;
+  $('a-pc-new').hidden = !c;
+}
+function pcRender(d) {
+  PC.cards = d.cards || [];
+  var dl = $('a-pc-names'); if (dl) dl.innerHTML = (d.photoNames || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  var box = $('a-pc-list'); if (!box) return; box.innerHTML = '';
+  if (!PC.cards.length) { box.appendChild(el('div', { class: 'empty' }, '아직 제품 카드가 없습니다. 카드가 없으면 에이전트는 제품을 소개하는 안을 내지 않습니다.')); return; }
+  PC.cards.forEach(function (c) {
+    var it = el('div', { class: 'pci' }, '<div class="ph">' + (c.photos && c.photos[0] ? '<img loading="lazy" alt="' + esc(c.name) + '" src="' + dThumb(c.photos[0], 200) + '">' : '사진 없음') + '</div>' +
+      '<div class="tx"><div class="nmr"><b>' + esc(c.name) + '</b><span class="stk' + (c.stock ? '' : ' no') + '">' + (c.stock ? '재고 있음' : '재고 없음 · 쓰지 않음') + '</span>' + (c.release ? '<span class="small">출시 ' + esc(c.release) + '</span>' : '') + '</div>' +
+      '<div>' + esc(c.feature).replace(/\n/g, '<br>') + '</div>' + (c.change ? '<div><b style="font-size:12px;color:var(--sub)">달라진 점</b> ' + esc(c.change).replace(/\n/g, ' / ') + '</div>' : '') +
+      (c.dropped ? '<div class="cmpb lose">맛·향·효능이 든 ' + c.dropped + '줄은 에이전트에게 넘기지 않습니다</div>' : '') + '<div class="small">' + esc(String(c.at).slice(5) + ' · ' + c.by) + '</div></div>' +
+      '<div class="pcacts"><button class="pill line press fade" data-a="edit" type="button">고치기</button><button class="pill line press fade" data-a="drop" type="button">빼기</button></div>');
+    var ph = it.querySelector('.ph img'); if (ph) { ph.style.cursor = 'zoom-in'; ph.onclick = function () { viewUrl(dThumb(c.photos[0], 1600), c.name); }; }
+    it.querySelector('[data-a=edit]').onclick = function () { pcForm(c); $('a-pc-name').focus(); say('a-pc-msg', ''); };
+    it.querySelector('[data-a=drop]').onclick = function () { var b = this; if (!arm32(b, '한 번 더 누르면 빼기')) return; b.disabled = true; call('product_card_drop', { id: c.id, by: S.who }).then(function (r) { pcRender(r); if (PC.edit && PC.edit.id === c.id) pcForm(null); say('a-pc-msg', '「' + c.name + '」 카드를 뺐습니다.'); beep(); }).catch(function (e) { b.disabled = false; say('a-pc-msg', e.message, true); beep('warn'); }); };
+    box.appendChild(it);
+  });
+}
+$('a-pc-new').onclick = function () { pcForm(null); say('a-pc-msg', ''); };
+$('a-pc-save').onclick = function () {
+  var b = this, body = { name: $('a-pc-name').value, release: $('a-pc-rel').value, feature: $('a-pc-feat').value, change: $('a-pc-chg').value, stock: $('a-pc-stock').checked, by: S.who };
+  if (PC.edit) body.id = PC.edit.id;
+  b.disabled = true;
+  call('product_card_set', body).then(function (r) { pcRender(r); pcForm(null); say('a-pc-msg', '「' + r.saved + '」 카드를 저장했습니다.' + (r.dropped ? ' 맛·향·효능이 든 ' + r.dropped + '줄은 에이전트에게 넘기지 않습니다.' : '')); beep('done'); })
+    .catch(function (e) { say('a-pc-msg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
+};
+call('village_get').then(fcRender).catch(function (e) { say('a-fc-msg', e.message, true); });
+call('product_cards').then(pcRender).catch(function (e) { say('a-pc-msg', e.message, true); });
+loadMeet();
+</script>
+
+<style>
+/* ── 33판: 보관함에 넣기 ── */
 .lput{display:flex;flex-direction:column;gap:12px}
 .lput .row2{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .lput .row2 .f{flex:1 1 260px}
@@ -3100,7 +3359,7 @@ loadAssets();
 .lput .chk input{width:20px;height:20px}
 </style>
 <script>
-/* ── 32판: 보관함에 넣기 — 사진·영상을 보관만 한다. 글 만들기·올리기로는 넘어가지 않는다 ── */
+/* ── 33판: 보관함에 넣기 — 사진·영상을 보관만 한다. 글 만들기·올리기로는 넘어가지 않는다 ── */
 (function () {
   var card = el('div', { class: 'card lput', id: 'l-put-card' },
     '<div><h2>보관함에 넣기</h2><div class="small" style="margin-top:4px">직접 만든 사진·영상을 보관만 합니다. 올리지 않습니다. 「잘 나옴」으로 넣으면 다음에 만들 때 예시로 참고하고, 에이전트 팀이 레퍼런스로 이어 만듭니다. 설명에 「버블빌리지」를 적으면 버블빌리지 그림의 분위기 참고로도 씁니다.</div></div>' +
