@@ -3403,5 +3403,62 @@ $('l-put-drop').onclick = function () { $('l-put-files').click(); };
 $('l-put-files').onchange = function () { var fl = this.files; lputGo(fl); this.value = ''; };
 dropZone($('l-put-drop'), lputGo);
 </script>
+<style>
+/* ── 34판: API 잔액 카드 (홈) · 잔액 기준 넣기 (설정) ── */
+.balgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.bal{display:flex;flex-direction:column;gap:6px;border-left:4px solid var(--line)}
+.bal.ok{border-left-color:var(--ok)}.bal.yellow{border-left-color:var(--yel);background:var(--warnbg)}.bal.red{border-left-color:var(--bad);background:#FBEAE8}
+.bal .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bal .tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.bal .tag.live{background:var(--okbg);color:var(--ok)}
+.bal b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.bal .sub{font-size:12.5px;color:var(--mute);line-height:1.5}
+.bal .err{font-size:12.5px;color:var(--bad);font-weight:700}
+</style>
+<script>
+/* ── 34판: API 잔액 — 홈 맨 위에 세 곳 남은 금액. X 는 실제 잔액, Claude·제미나이는 기준 잔액 − 이 콘솔 사용(추정) ── */
+(function () {
+  var card = el('div', { class: 'card', id: 'balcard', style: 'display:flex;flex-direction:column;gap:12px' },
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px"><div><h2>API 잔액</h2><div class="small" style="margin-top:4px">글·그림·영상·조사는 이 잔액으로 움직입니다. 충전하면 설정 탭 「API 잔액 기준」에 새 잔액을 적어 주세요.</div></div><button class="pill line press fade" id="balreload" type="button">새로 보기</button></div>' +
+    '<div class="balgrid" id="balrows"><div class="small">불러오는 중입니다</div></div>');
+  var g = document.querySelector('#p-home .grid3'); g.parentNode.insertBefore(card, g.nextSibling);
+})();
+function balMoney(cur, v) { if (v === null || v === undefined || isNaN(v)) return '—'; return cur === 'KRW' ? Math.round(v).toLocaleString() + '원' : v.toFixed(2) + '달러'; }
+function renderBal(d) {
+  var box = $('balrows'); box.innerHTML = '';
+  d.rows.forEach(function (r) {
+    var tag = r.source === 'live' ? '<span class="tag live">실제 잔액</span>' : r.source === 'estimate' ? '<span class="tag">추정</span>' : r.source === 'base' ? '<span class="tag">기준 금액</span>' : '<span class="tag">기준 없음</span>';
+    var sub = r.source === 'none' ? '설정 탭에서 지금 잔액을 한 번 적어 주세요.' :
+      (r.source === 'live' ? (r.free != null ? '무료 크레딧 ' + balMoney('USD', r.free) + ' 포함 · ' : '') + r.at + ' 확인' :
+        '기준 ' + balMoney(r.cur, r.base != null ? r.base : r.left) + ' (' + r.at + ')' + (r.used != null ? ' − 그 뒤 사용 ' + balMoney(r.cur, r.used) : '')) +
+      (r.monthSpent != null && r.source !== 'none' ? '<br>이번 달 이 콘솔 사용 ' + balMoney(r.cur, r.monthSpent) : '') + (r.note ? '<br>' + esc(r.note) : '');
+    box.appendChild(el('div', { class: 'card stat bal ' + (r.level || 'none') },
+      '<div class="top"><span class="k" style="font-size:14px;font-weight:700;color:var(--sub)">' + esc(r.name) + '</span>' + tag + '</div><b>' + balMoney(r.cur, r.left) + '</b><div class="sub">' + sub + '</div>' +
+      (r.level === 'yellow' && !r.error ? '<div class="sub" style="color:var(--warn);font-weight:700">잔액이 얼마 남지 않았습니다. 충전을 준비해 주세요.</div>' : '') + (r.error ? '<div class="err">' + esc(r.error) + '</div>' : '')));
+  });
+}
+function loadBal() { return call('balance_get').then(renderBal).catch(function (e) { $('balrows').innerHTML = '<div class="small">' + esc(e.message) + '</div>'; }); }
+$('balreload').onclick = function () { loadBal(); beep(); };
+/* 설정 탭: 잔액 기준 넣기 */
+(function () {
+  var card = el('div', { class: 'card', id: 'a-bal-card', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div><h2>API 잔액 기준</h2><div class="small" style="margin-top:4px">충전했거나 잔액을 확인했을 때 지금 남은 금액을 적어 주세요. 그 시각부터 이 콘솔이 쓴 금액을 빼서 홈에 보여 줍니다. 제미나이는 AI 스튜디오 결제 화면의 「크레딧 잔액」(원), Claude 는 Claude 콘솔 오른쪽 위 금액(달러), X 는 개발자 콘솔 잔액(달러)입니다.</div></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
+    '<label class="f" for="a-bal-who" style="flex:1 1 140px">곳<select id="a-bal-who"><option value="gemini">제미나이 (원)</option><option value="claude">Claude (달러)</option><option value="x">X (달러)</option></select></label>' +
+    '<label class="f" for="a-bal-amt" style="flex:1 1 160px">지금 남은 금액<input id="a-bal-amt" type="text" inputmode="decimal" maxlength="14" placeholder="예: 7633"></label>' +
+    '<button class="pill line press fade" id="a-bal-save" type="button" style="height:48px">기준 저장</button></div>' +
+    '<div class="say" id="a-bal-msg" role="status"></div>');
+  var m = $('a-msg'); m.parentNode.insertBefore(card, m);
+})();
+$('a-bal-save').onclick = function () {
+  var b = this, amt = $('a-bal-amt').value.trim(); if (!amt) return say('a-bal-msg', '남은 금액을 적어 주세요.', true);
+  b.disabled = true;
+  call('balance_set', { who: $('a-bal-who').value, amount: amt, by: S.who }).then(function (d) { b.disabled = false; $('a-bal-amt').value = ''; renderBal(d); say('a-bal-msg', '기준을 저장했습니다. 홈의 「API 잔액」에 바로 반영됩니다.'); beep('done'); })
+    .catch(function (e) { b.disabled = false; say('a-bal-msg', e.message, true); beep('warn'); });
+};
+var balAt = 0, renderHomeBase34 = renderHome;
+renderHome = function () { var r = renderHomeBase34.apply(this, arguments); if (S.code && Date.now() - balAt > 60000) { balAt = Date.now(); loadBal(); } return r; };
+if (S.code) { balAt = Date.now(); loadBal(); }
+</script>
 </body>
 </html>
