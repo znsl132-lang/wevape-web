@@ -3836,26 +3836,43 @@ function wlRender(d) {
 function wlLoad() { return call('wall_info').then(wlRender).catch(function (e) { $('wlbody').textContent = e.message; }); }
 function wlLoadImg(id) {
   if (WL.img && WL.img.id === id) return wlDraw();
-  call('image_get', { id: id }).then(function (d) { var im = new Image(); im.onload = function () { WL.img = { id: id, el: im }; wlDraw(); }; im.src = 'data:' + d.photo.mediaType + ';base64,' + d.photo.data; }).catch(function (e) { say('wlmsg', e.message, true); });
+  Promise.all([call('image_get', { id: id }), wlFontReady()]).then(function (v) { var d = v[0], im = new Image(); im.onload = function () { WL.img = { id: id, el: im }; wlDraw(); var r = WL.info && WL.info.rec; if (r && r.status === '달력 합치기 차례' && r.imageId === id && !WL.autoBusy) { WL.autoBusy = true; wlSave(true).then(function () { WL.autoBusy = false; }); } }; im.src = 'data:' + d.photo.mediaType + ';base64,' + d.photo.data; }).catch(function (e) { say('wlmsg', e.message, true); });
 }
+var WLFONT = '"Cherry Bomb One", "Pretendard", sans-serif';
+(function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&display=swap'; document.head.appendChild(l); })();
+function wlFontReady() { try { return document.fonts.load('400 40px "Cherry Bomb One"').then(function () {}, function () {}); } catch (e) { return Promise.resolve(); } }
+/* 36.1판: 달력을 네모 틀 없이 그림 위에 바로 — 바탕 밝기에 따라 글자 색, 동글동글한 「체리 밤」 글씨체 (담당자 고름) */
 function wlDraw() {
   var r = WL.info && WL.info.rec, im = WL.img && WL.img.el; if (!r || !im) return;
   $('wlprev').hidden = false;
   var cv = $('wlcanvas'), W = im.naturalWidth, H = im.naturalHeight; cv.width = W; cv.height = H;
   var x = cv.getContext('2d'); x.drawImage(im, 0, 0, W, H);
-  var y = Number(WL.info.next.slice(0, 4)), mo = Number(WL.info.next.slice(5)); if (r && WL.info.rec && WL.info.rec.month) { }
-  var corner = $('wlcorner').value || r.corner, u = W / 1080, bw = 400 * u, cell = bw / 7, pad = 48 * u;
-  var first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, mo, 0)).getUTCDate(), rows = Math.ceil((first + days) / 7), bh = 150 * u + 34 * u + rows * cell * 0.82;
-  var X = /왼쪽/.test(corner) ? pad : W - pad - bw, Y = /위/.test(corner) ? pad * 2.2 : H - pad * 2.2 - bh;
-  x.save(); x.fillStyle = 'rgba(255,255,255,.62)'; var rr = 36 * u; x.beginPath(); x.moveTo(X - 24 * u + rr, Y - 20 * u); x.arcTo(X + bw + 24 * u, Y - 20 * u, X + bw + 24 * u, Y + bh + 20 * u, rr); x.arcTo(X + bw + 24 * u, Y + bh + 20 * u, X - 24 * u, Y + bh + 20 * u, rr); x.arcTo(X - 24 * u, Y + bh + 20 * u, X - 24 * u, Y - 20 * u, rr); x.arcTo(X - 24 * u, Y - 20 * u, X + bw + 24 * u, Y - 20 * u, rr); x.closePath(); x.fill(); x.restore();
-  x.textBaseline = 'top'; x.textAlign = 'center';
-  x.font = '800 ' + Math.round(130 * u) + 'px Pretendard, sans-serif'; x.lineJoin = 'round'; x.lineWidth = 10 * u; x.strokeStyle = '#fff'; x.fillStyle = '#111';
-  x.strokeText(String(mo), X + bw / 2, Y); x.fillText(String(mo), X + bw / 2, Y);
-  var hy = Y + 150 * u, col = function (i) { return i === 0 ? '#D93A3F' : i === 6 ? '#2F62C9' : '#111'; };
-  x.font = '700 ' + Math.round(26 * u) + 'px Pretendard, sans-serif';
-  'SMTWTFS'.split('').forEach(function (c, i) { x.fillStyle = col(i); x.fillText(c, X + cell * (i + 0.5), hy); });
-  x.font = '700 ' + Math.round(30 * u) + 'px Pretendard, sans-serif';
-  for (var d = 1; d <= days; d++) { var k = first + d - 1, ci = k % 7, ri = Math.floor(k / 7); x.fillStyle = col(ci); x.fillText(String(d), X + cell * (ci + 0.5), hy + 34 * u + ri * cell * 0.82); }
+  var y = Number(WL.info.next.slice(0, 4)), mo = Number(WL.info.next.slice(5));
+  var corner = $('wlcorner').value || r.corner, u = W / 1080, bw = 380 * u, cell = bw / 7, pad = 64 * u;
+  var first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, mo, 0)).getUTCDate(), rows = Math.ceil((first + days) / 7), bh = 140 * u + 36 * u + rows * cell * 0.8;
+  var X = /왼쪽/.test(corner) ? pad : W - pad - bw, Y = /위/.test(corner) ? pad * 2.6 : H - pad * 2.6 - bh;
+  var px = x.getImageData(Math.max(0, X | 0), Math.max(0, Y | 0), Math.max(1, Math.min(W, bw | 0)), Math.max(1, Math.min(H, bh | 0))).data, lum = 0, n = 0;
+  for (var i = 0; i < px.length; i += 16) { lum += (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255; n++; }
+  var dark = n ? lum / n < 0.55 : true;
+  var ink = dark ? '#FFFFFF' : '#1E1E24', sun = dark ? '#FFB4AE' : '#D93A3F', sat = dark ? '#B9D4FF' : '#2F62C9', glow = dark ? 'rgba(10,14,40,.55)' : 'rgba(255,255,255,.75)', accent = dark ? '#FFE07A' : '#E0A100';
+  var col = function (i) { return i === 0 ? sun : i === 6 ? sat : ink; };
+  x.textBaseline = 'top'; x.textAlign = 'center'; x.lineJoin = 'round';
+  var put = function (t, cx, cy, size, color, sw) {
+    x.font = '400 ' + Math.round(size) + 'px ' + WLFONT;
+    x.save(); x.shadowColor = glow; x.shadowBlur = 12 * u; x.lineWidth = sw * u; x.strokeStyle = glow; x.strokeText(t, cx, cy); x.restore();
+    x.fillStyle = color; x.fillText(t, cx, cy);
+  };
+  put(String(mo), X + bw / 2, Y, 130 * u, accent, 6);
+  var hy = Y + 140 * u;
+  'SMTWTFS'.split('').forEach(function (c, i) { put(c, X + cell * (i + 0.5), hy, 23 * u, col(i), 4); });
+  for (var d = 1; d <= days; d++) { var k = first + d - 1, ci = k % 7, ri = Math.floor(k / 7); put(String(d), X + cell * (ci + 0.5), hy + 36 * u + ri * cell * 0.8, 30 * u, col(ci), 4); }
+}
+function wlSave(auto) {
+  var b = $('wlsave'); b.disabled = true; var url = $('wlcanvas').toDataURL('image/jpeg', 0.92);
+  return call('library_put', { photos: [{ mediaType: 'image/jpeg', data: url.split(',')[1] }], note: '버블빌리지 ' + WL.info.next + ' 달력 배경화면 완성본 「' + (WL.info.rec.title || '') + '」', good: false, by: S.who })
+    .then(function (r) { return call('wall_set', { month: WL.info.next, done: true, finalId: (r.ids || [])[0] || '', by: S.who }); })
+    .then(function (d) { WL.info = d; $('wlbody').innerHTML = $('wlbody').innerHTML.replace('달력 합치기 차례', '보관함에 넣음'); say('wlmsg', (auto ? '새 달력 그림에 날짜를 겹친 완성본을 저절로 보관함에 넣었습니다. ' : '완성본을 보관함 버블빌리지 칸에 넣었습니다. ') + '자리를 바꾸려면 「달력 자리」를 고른 뒤 「보관함에 넣기」를 다시 누르세요.'); beep('done'); })
+    .catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; });
 }
 $('wlcorner').onchange = function () { var c = this.value; wlDraw(); call('wall_set', { month: WL.info.next, corner: c, by: S.who }).catch(function () {}); };
 $('wlmeet').onclick = function () { var b = this; if (!arm32(b, '한 번 더 누르면 회의 · 약 0.1달러')) return; b.disabled = true; say('wlmsg', '다음 달 달력 콘셉트 회의 중입니다. 1~2분 걸립니다.');
@@ -3864,10 +3881,7 @@ $('wlmake').onclick = function () { var b = this; if (!arm32(b, '한 번 더 누
   call('wall_make_now', { by: S.who, month: WL.info && WL.info.next }).then(function (r) { WL.img = null; wlRender(r.info); say('wlmsg', '그렸습니다. 아래에서 달력을 겹쳐 확인해 주세요.'); beep('done'); }).catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
 $('wlroom').onclick = function () { var r = WL.info && WL.info.rec; go('room'); if (r && r.room) openRoom(r.room); };
 $('wldown').onclick = function () { var a = document.createElement('a'); a.download = 'bubblevillage_' + WL.info.next + '_calendar.png'; a.href = $('wlcanvas').toDataURL('image/png'); a.click(); };
-$('wlsave').onclick = function () { var b = this; b.disabled = true; var url = $('wlcanvas').toDataURL('image/jpeg', 0.92);
-  call('library_put', { photos: [{ mediaType: 'image/jpeg', data: url.split(',')[1] }], note: '버블빌리지 ' + WL.info.next + ' 달력 배경화면 완성본 「' + (WL.info.rec.title || '') + '」', good: false, by: S.who })
-    .then(function (r) { return call('wall_set', { month: WL.info.next, done: true, finalId: (r.ids || [])[0] || '', by: S.who }); }).then(function (d) { wlRender(d); say('wlmsg', '달력을 겹친 완성본을 보관함 버블빌리지 칸에 넣었습니다. 올리기는 보관함에서 「이 이미지로 글 만들기」로 합니다.'); beep('done'); })
-    .catch(function (e) { say('wlmsg', e.message, true); beep('warn'); }).then(function () { b.disabled = false; }); };
+$('wlsave').onclick = function () { wlSave(false); };
 LONG352.wall_meet_now = 'wlmsg'; LONG352.wall_make_now = 'wlmsg';
 if (S.code) wlLoad();
 var renderHomeBase36 = renderHome; renderHome = function () { var r = renderHomeBase36.apply(this, arguments); if (S.code && !WL.info) wlLoad(); return r; };
