@@ -3885,6 +3885,14 @@ $('wlsave').onclick = function () { wlSave(false); };
 LONG352.wall_meet_now = 'wlmsg'; LONG352.wall_make_now = 'wlmsg';
 if (S.code) wlLoad();
 var renderHomeBase36 = renderHome; renderHome = function () { var r = renderHomeBase36.apply(this, arguments); if (S.code && !WL.info) wlLoad(); return r; };
+/* ── 36.2판: 보관함이 열려 있으면 20초마다 새 그림·영상을 불러와 바로 쌓는다 (이유를 적는 중이면 건너뜀) ── */
+var libPoll362 = setInterval(function () {
+  if (!S.code || S.tab !== 'lib' || document.hidden) return;
+  var a = document.activeElement; if (a && $('l-list').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return;
+  var before = (LB.items || []).length, y = window.scrollY;
+  call('library_list').then(function (d) { var n = (d.items || []).length - before; if (!n && JSON.stringify((d.items || []).map(function (i) { return i.id + i.grade + i.cat; })) === JSON.stringify((LB.items || []).map(function (i) { return i.id + i.grade + i.cat; }))) return; LB.items = d.items; LB.meta = { concept: d.concept, slots: d.slots || [] }; renderLib(); window.scrollTo(0, y); if (n > 0) say('l-msg', '새로 ' + n + '개가 들어왔습니다.'); }).catch(function () {});
+}, 20000);
+(function () { var s = $('wlcorner'); if (s) s.style.width = 'auto'; })();
 </script>
 </body>
 </html>
