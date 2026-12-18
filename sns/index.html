@@ -3695,7 +3695,8 @@ call = function (path, body) {
 GRADES = ['최고', '아주 좋음', '좋음', '보통', '별로'];
 function whyRow36(cls, val, onSave) {
   var w = el('div', { class: cls }), inp = el('input', { type: 'text', maxlength: '300', placeholder: '고른 이유 한 줄 (다음에 참고할 때 함께 봅니다)', 'aria-label': '고른 이유' }), b = el('button', { type: 'button' }, '이유 저장');
-  inp.value = val || ''; b.onclick = function () { onSave(inp.value.trim(), b); }; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); b.click(); } };
+  inp.value = val || ''; inp.dataset.saved = val || ''; b.onclick = function () { inp.dataset.saved = inp.value.trim(); onSave(inp.value.trim(), b); }; inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); b.click(); } };
+  inp.onblur = function () { if (inp.value.trim() !== inp.dataset.saved) b.click(); };   /* 37.1: 칸을 벗어나면 저절로 저장 */
   w.appendChild(inp); w.appendChild(b); return w;
 }
 rateRow = function (m) {
@@ -3721,9 +3722,9 @@ LB.cat = 'all'; LB.sub = 'all'; LB.meta = {};
 (function () {
   var f = $('l-filter'), good = f.querySelector('[data-f=good]'); if (good) good.textContent = '최고·아주 좋음';
   var cat = el('div', { id: 'l-cat', style: 'display:flex;gap:8px;flex-wrap:wrap', role: 'group', 'aria-label': '보관함 칸' },
-    ['all:전체', '버블빌리지:버블빌리지', '의인화:의인화', '일반:일반'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-c="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
+    ['all:전체', '버블빌리지:버블빌리지', '배경 세트:배경 세트', '의인화:의인화', '일반:일반'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-c="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
   var sub = el('div', { id: 'l-sub', style: 'display:flex;gap:8px;flex-wrap:wrap', role: 'group', 'aria-label': '버블빌리지 안에서 보기' },
-    ['all:전체', 'image:사진', 'video:영상', 'bg:배경 세트'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-s="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
+    ['all:전체', 'image:사진', 'video:영상'].map(function (s, i) { var p = s.split(':'); return '<button class="pill ' + (i ? 'soft' : 'dark') + ' press fade" type="button" data-s="' + p[0] + '" aria-pressed="' + (i ? 'false' : 'true') + '">' + p[1] + '</button>'; }).join(''));
   sub.hidden = true;
   var tools = el('div', { class: 'ltools', id: 'l-tools' }, '<button class="pill line press fade" type="button" id="l-classify" style="height:40px;font-size:13px">사진 칸 자동 나누기 · 최대 15장</button><span class="small">사람이 정하지 않은 「일반」 사진만 훑어 의인화·버블빌리지를 가려 옮깁니다 (장당 약 0.004달러)</span>');
   f.parentNode.insertBefore(cat, f); f.parentNode.insertBefore(sub, f); f.parentNode.insertBefore(tools, f);
@@ -3739,8 +3740,10 @@ LB.cat = 'all'; LB.sub = 'all'; LB.meta = {};
 })();
 loadLib = function () { return call('library_list').then(function (d) { LB.items = d.items; LB.meta = { concept: d.concept, slots: d.slots || [] }; renderLib(); }).catch(function (e) { $('l-list').innerHTML = ''; say('l-msg', e.message, true); }); };
 function inCat36(i) {
+  if (LB.cat === '배경 세트') return !!i.bg;                    /* 37.1: 배경 세트는 따로 둔 칸에서만 보인다 */
+  if (i.bg) return false;
   if (LB.cat !== 'all' && i.cat !== LB.cat) return false;
-  if (LB.cat === '버블빌리지') { if (LB.sub === 'image') return i.type === 'image' && !i.bg; if (LB.sub === 'video') return i.type === 'video'; if (LB.sub === 'bg') return !!i.bg; }
+  if (LB.cat === '버블빌리지') { if (LB.sub === 'image') return i.type === 'image'; if (LB.sub === 'video') return i.type === 'video'; }
   return true;
 }
 function topG36(i) { return i.grade === '최고' || i.grade === '아주 좋음'; }
@@ -3749,8 +3752,8 @@ renderLib = function () {
   var cnt = function (c) { return LB.items.filter(function (i) { return i.cat === c; }).length; };
   $('l-lead').textContent = LB.items.length ? '버블빌리지 ' + cnt('버블빌리지') + ' · 의인화 ' + cnt('의인화') + ' · 일반 ' + cnt('일반') + ' · 「최고·아주 좋음」은 고른 이유와 함께 다음 작업의 레퍼런스가, 「별로」는 피할 예가 됩니다' : '아직 만든 이미지나 영상이 없습니다.';
   $('l-tools').hidden = !(LB.cat === 'all' || LB.cat === '의인화' || LB.cat === '일반');
-  if (LB.cat === '버블빌리지' && LB.sub === 'bg') box.appendChild(bgPanel36());
-  if (!list.length) { box.appendChild(el('div', { class: 'empty' }, '<b>보여 줄 것이 없습니다</b>' + (LB.sub === 'bg' ? '위에서 이번 콘셉트의 배경을 만들어 보세요.' : '이미지나 영상을 만들면 여기에 자동으로 모입니다.'))); return; }
+  if (LB.cat === '배경 세트') box.appendChild(bgPanel36());
+  if (!list.length) { box.appendChild(el('div', { class: 'empty' }, '<b>보여 줄 것이 없습니다</b>' + (LB.cat === '배경 세트' ? '위에서 이번 콘셉트의 배경을 만들어 보세요.' : '이미지나 영상을 만들면 여기에 자동으로 모입니다.'))); return; }
   list.forEach(function (it) { box.appendChild(libCard36(it)); });
 };
 function libCard36(it) {
@@ -3769,10 +3772,11 @@ function libCard36(it) {
   };
   var draw = function () {
     [].forEach.call(row.children, function (b) { b.setAttribute('aria-pressed', b.dataset.g === it.grade ? 'true' : 'false'); });
+    var typing = whyBox.querySelector('input'), keep = typing && typing.value.trim() !== (typing.dataset.saved || '') ? typing.value : null;   /* 37.1: 적던 글은 다시 그려도 남긴다 */
     whyBox.innerHTML = '';
-    if (it.grade) whyBox.appendChild(whyRow36('lwhy', it.reason, function (txt, btn) { save(it.grade, txt, btn); }));
+    if (it.grade) { var wr = whyRow36('lwhy', it.reason, function (txt, btn) { save(it.grade, txt, btn); }); if (keep !== null) wr.querySelector('input').value = keep; whyBox.appendChild(wr); }
   };
-  GRADES.forEach(function (g) { var b = el('button', { type: 'button', 'data-g': g, 'aria-pressed': 'false' }, g); b.onclick = function () { save(it.grade === g ? '' : g, it.grade === g ? '' : (it.reason || '')); }; row.appendChild(b); });
+  GRADES.forEach(function (g) { var b = el('button', { type: 'button', 'data-g': g, 'aria-pressed': 'false' }, g); b.onclick = function () { var ti = whyBox.querySelector('input'), cur = ti ? ti.value.trim() : (it.reason || ''); save(it.grade === g ? '' : g, it.grade === g ? '' : cur); }; row.appendChild(b); });
   c.appendChild(row); c.appendChild(whyBox); draw();
   if (!it.bg) {
     var sel = el('select', { class: 'lcatsel', 'aria-label': '칸 옮기기' }, ['버블빌리지', '의인화', '일반'].map(function (x) { return '<option value="' + x + '"' + (x === it.cat ? ' selected' : '') + '>칸: ' + x + '</option>'; }).join(''));
@@ -3889,6 +3893,7 @@ var renderHomeBase36 = renderHome; renderHome = function () { var r = renderHome
 var libPoll362 = setInterval(function () {
   if (!S.code || S.tab !== 'lib' || document.hidden) return;
   var a = document.activeElement; if (a && $('l-list').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return;
+  if ([].some.call(document.querySelectorAll('#l-list .lwhy input'), function (i) { return i.value.trim() !== (i.dataset.saved || ''); })) return;   /* 37.1: 저장 안 된 이유가 있으면 건너뜀 */
   var before = (LB.items || []).length, y = window.scrollY;
   call('library_list').then(function (d) { var n = (d.items || []).length - before; if (!n && JSON.stringify((d.items || []).map(function (i) { return i.id + i.grade + i.cat; })) === JSON.stringify((LB.items || []).map(function (i) { return i.id + i.grade + i.cat; }))) return; LB.items = d.items; LB.meta = { concept: d.concept, slots: d.slots || [] }; renderLib(); window.scrollTo(0, y); if (n > 0) say('l-msg', '새로 ' + n + '개가 들어왔습니다.'); }).catch(function () {});
 }, 20000);
