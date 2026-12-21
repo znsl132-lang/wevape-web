@@ -4335,5 +4335,121 @@ if (S.code) { loadIdeas(); if (WL.info) wlRender(WL.info); }
   var base372 = renderPosts; renderPosts = function () { base372(); if (!panel.hidden) render(); };
 })();
 </script>
+<style>
+/* ── 38.1판: 설정 탭 「가맹점 SNS 발행」 — 가맹 코드 발급 · 멈춤 · 한도 · 그 매장 화면 들어가 보기 ── */
+.g381list{display:flex;flex-direction:column;gap:10px}
+.g381row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.g381row .nm{flex:1 1 180px;min-width:0}
+.g381row .nm b{font-size:15px;font-weight:800}
+.g381row .nm .small{margin-top:2px}
+.g381row .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.g381row .acts .pill,.g381code .pill,#a-g381 .g381hd .pill{height:44px;min-height:44px;width:auto;padding:0 14px;font-size:13px;flex-direction:row;align-items:center;justify-content:center;border-radius:999px;background:#fff;color:var(--ink)}
+.g381row .acts input{width:64px;height:44px;border-radius:10px;border:1px solid var(--line);padding:0 8px;font:inherit;font-size:13px;background:var(--card,#fff)}
+.g381row.stop{opacity:.62}
+.g381tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--card,#fff);color:var(--sub);margin-right:4px}
+.g381tag.ok{background:var(--okbg);color:var(--ok)}
+.g381code{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px;border-radius:14px;background:var(--warnbg);border:1.5px solid var(--yel)}
+.g381code b{font-size:24px;font-weight:800;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.g381code .small{flex:1 1 220px}
+#a-g381 .g381hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#a-g381 .g381hd>div{flex:1 1 auto;min-width:0}
+</style>
+<script>
+(function () {
+  var GURL = 'https://znsl132-lang.github.io/wevape-web/sns/g/';
+  var STEP = { place: '매장 정보 전', photos: '사진 전', sns: 'SNS 고르기 전', connect: '계정 연결 전', home: '사용 중' };
+  var card = el('div', { class: 'card', id: 'a-g381', style: 'display:flex;flex-direction:column;gap:14px' },
+    '<div class="g381hd"><div><h2>가맹점 SNS 발행</h2><div class="small" style="margin-top:4px">가맹점이 쓰는 단순한 발행 화면입니다. 여기서 가맹 코드를 만들어 전해 주면, 가맹점은 지점 이름과 코드로 들어와 매장 정보 · 사진 · SNS 연결을 마치고 오늘의 주제로 글과 그림을 만들어 올립니다. 글 · 그림은 본부 API 를 쓰고, 매장마다 한 달 한도 안에서만 만듭니다.</div></div>' +
+    '<button class="pill line press fade" id="a-g381-reload" type="button">새로 고침</button></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label class="f" for="a-g381-name" style="flex:1 1 220px">새 가맹점 지점 이름<input id="a-g381-name" type="text" maxlength="30" placeholder="예: 위베이프 계산점"></label>' +
+      '<button class="pill dark press fade" id="a-g381-add" type="button" style="height:48px">가맹 코드 만들기</button></div>' +
+    '<div id="a-g381-code" hidden></div>' +
+    '<div class="say" id="a-g381-msg" role="status"></div>' +
+    '<div class="g381list" id="a-g381-list"><div class="small">설정 탭을 열면 불러옵니다</div></div>');
+  var m = $('a-msg'); m.parentNode.insertBefore(card, m);
+
+  function link(name) { return GURL + '?branch=' + encodeURIComponent(name); }
+  function copy(text, okMsg) {
+    var done = function () { toast(okMsg); beep(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { prompt('복사해서 쓰세요', text); });
+    else prompt('복사해서 쓰세요', text);
+  }
+  function showCode(d) {
+    var box = $('a-g381-code'); box.hidden = false;
+    box.innerHTML = '<div class="g381code"><div><div class="small" style="font-weight:700">' + esc(d.name) + ' 가맹 코드</div><b>' + esc(d.code) + '</b></div>' +
+      '<div class="small">' + esc(d.note || '이 가맹 코드는 지금만 보입니다.') + ' 창을 닫으면 다시 볼 수 없고, 잃어버리면 「새 코드」로 다시 만듭니다.</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pill line press fade" type="button" data-c="code">코드 복사</button><button class="pill line press fade" type="button" data-c="all">안내 문구 복사</button><button class="pill line press fade" type="button" data-c="close">닫기</button></div></div>';
+    box.querySelector('[data-c=code]').onclick = function () { copy(d.code, '가맹 코드를 복사했습니다'); };
+    box.querySelector('[data-c=all]').onclick = function () {
+      copy('[위베이프 가맹 SNS 발행]\n아래 주소로 들어가 지점 이름과 가맹 코드를 넣어 주세요.\n주소: ' + link(d.name) + '\n지점: ' + d.name + '\n가맹 코드: ' + d.code + '\n처음 한 번만 매장 정보 · 사진 · SNS 연결을 하면 됩니다.', '가맹점에 보낼 안내 문구를 복사했습니다');
+    };
+    box.querySelector('[data-c=close]').onclick = function () { box.hidden = true; box.innerHTML = ''; };
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  function conn(c) {
+    var n = { ig: '인스타그램', x: 'X', th: '스레드' }, out = [];
+    Object.keys(n).forEach(function (k) { if (c && c[k]) out.push('<span class="g381tag' + (c[k].error ? '' : ' ok') + '">' + n[k] + (c[k].username ? ' @' + esc(c[k].username) : '') + (c[k].error ? ' · 다시 연결 필요' : '') + '</span>'); });
+    return out.join('') || '<span class="g381tag">연결된 SNS 없음</span>';
+  }
+  function row(s) {
+    var stop = s.status === '멈춤';
+    var r = el('div', { class: 'g381row' + (stop ? ' stop' : ''), 'data-id': s.id },
+      '<div class="nm"><b>' + esc(s.name) + '</b> <span class="g381tag' + (s.step === 'home' && !stop ? ' ok' : '') + '">' + (stop ? '멈춤' : (STEP[s.step] || s.step)) + '</span>' +
+        '<div class="small">' + conn(s.conn) + '</div>' +
+        '<div class="small">글 ' + (s.posts || 0) + '개 · 올림 ' + (s.published || 0) + '개 · 이번 달 AI ' + Number(s.usd || 0).toFixed(2) + ' / ' + s.cap + '달러</div></div>' +
+      '<div class="acts">' +
+        '<button class="pill line press fade" type="button" data-a="enter">화면 보기</button>' +
+        '<button class="pill line press fade" type="button" data-a="link">주소 복사</button>' +
+        '<button class="pill line press fade" type="button" data-a="code">새 코드</button>' +
+        '<button class="pill line press fade" type="button" data-a="state">' + (stop ? '다시 쓰기' : '멈추기') + '</button>' +
+        '<label class="small" style="display:inline-flex;align-items:center;gap:4px">한도<input type="text" inputmode="decimal" maxlength="5" value="' + esc(s.cap) + '" aria-label="' + esc(s.name) + ' 한 달 AI 한도(달러)">달러</label>' +
+        '<button class="pill line press fade" type="button" data-a="cap">저장</button></div>');
+    function busy(b, p) { b.disabled = true; return p.then(function (x) { b.disabled = false; return x; }, function (e) { b.disabled = false; say('a-g381-msg', e.message, true); beep('warn'); throw e; }); }
+    r.querySelector('[data-a=enter]').onclick = function () {
+      var w = window.open('about:blank', '_blank');
+      busy(this, call('g_admin_enter', { id: s.id, by: S.who })).then(function (d) {
+        var u = GURL + '#store=' + encodeURIComponent(d.store) + '&key=' + encodeURIComponent(d.key);
+        if (w) w.location.href = u; else location.href = u;
+      }).catch(function () { if (w) w.close(); });
+    };
+    r.querySelector('[data-a=link]').onclick = function () { copy(link(s.name), s.name + ' 가맹 화면 주소를 복사했습니다'); };
+    r.querySelector('[data-a=code]').onclick = function () {
+      if (!confirm(s.name + ' 의 가맹 코드를 새로 만들까요?\n이전 코드와 지금 들어와 있는 기기는 모두 풀립니다.')) return;
+      busy(this, call('g_admin_code', { id: s.id, by: S.who })).then(function (d) { showCode(d); say('a-g381-msg', s.name + ' 새 가맹 코드를 만들었습니다.'); });
+    };
+    r.querySelector('[data-a=state]').onclick = function () {
+      if (!stop && !confirm(s.name + ' 의 SNS 발행을 멈출까요?\n가맹점 화면에서 만들기 · 올리기가 막힙니다.')) return;
+      busy(this, call('g_admin_state', { id: s.id, on: stop, by: S.who })).then(function (d) { r.replaceWith(row(d)); say('a-g381-msg', s.name + (stop ? ' 다시 쓸 수 있게 열었습니다.' : ' 멈췄습니다.')); beep(); });
+    };
+    r.querySelector('[data-a=cap]').onclick = function () {
+      var v = r.querySelector('.acts input').value.trim();
+      busy(this, call('g_admin_cap', { id: s.id, usd: v, by: S.who })).then(function (d) { r.replaceWith(row(d)); say('a-g381-msg', s.name + ' 한 달 한도를 ' + d.cap + '달러로 바꿨습니다.'); beep(); });
+    };
+    return r;
+  }
+  var at = 0;
+  function load(force) {
+    if (!S.code || (!force && Date.now() - at < 30000)) return; at = Date.now();
+    var box = $('a-g381-list'); box.innerHTML = '<div class="small">불러오는 중입니다</div>';
+    call('g_admin_list', { by: S.who }).then(function (d) {
+      box.innerHTML = '';
+      if (!d.stores.length) { box.innerHTML = '<div class="small">아직 가맹점이 없습니다. 위에 지점 이름을 적고 「가맹 코드 만들기」를 누르세요.</div>'; return; }
+      d.stores.forEach(function (s) { box.appendChild(row(s)); });
+    }).catch(function (e) { box.innerHTML = '<div class="small">' + esc(e.message) + '</div>'; at = 0; });
+  }
+  $('a-g381-reload').onclick = function () { load(true); beep(); };
+  $('a-g381-add').onclick = function () {
+    var b = this, name = $('a-g381-name').value.trim(); if (name.length < 2) return say('a-g381-msg', '지점 이름을 적어 주세요 (예: 위베이프 계산점)', true);
+    b.disabled = true;
+    call('g_admin_add', { name: name, by: S.who }).then(function (d) { b.disabled = false; $('a-g381-name').value = ''; showCode(d); say('a-g381-msg', d.name + ' 을(를) 만들었습니다.'); beep(); load(true); })
+      .catch(function (e) { b.disabled = false; say('a-g381-msg', e.message, true); beep('warn'); });
+  };
+  var goBase381 = go;
+  go = function (tab) { goBase381(tab); if (tab === 'shop') load(); };
+  if (S.tab === 'shop') load();
+})();
+</script>
+
 </body>
 </html>
