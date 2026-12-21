@@ -4186,6 +4186,154 @@ wlRender = function (d) {
       call('wall_publish', { month: d.next, imageId: r.finalId, by: S.who }).then(function () { say('wlmsg', '무료 받기 폴더에 올렸습니다.'); beep('done'); return wlLoad(); }).catch(function (e) { say('wlmsg', e.message, true); beep('warn'); b.disabled = false; }); }; stt.appendChild(b); }
 };
 if (S.code) { loadIdeas(); if (WL.info) wlRender(WL.info); }
+
+/* ───────── 37.2판: 발행 대기 순번 — 홈의 「발행 대기」를 누르면 올라갈 순서대로 그림·영상과 글을 본다 ─────────
+ * 예약된 글은 예약 시각순, 3일치 회의가 날짜를 배정한 글은 그 날짜순, 나머지는 만든 순서로 맨 뒤.
+ * 여기서는 보기만 한다(예약·올리기·빼기는 아래 「최근 글」의 단추 그대로). 서버 50.3판의 post_list(media · m3)를 쓴다.
+ * 38판: 줄을 열면 「표지」 칸 — 에이전트가 고른 표지 후보(영상은 장면, 사진은 첫 장)와 까닭·점수, 새로 만든 표지. 다른 후보로 바꾸기·다시 추천·새로 만들기.
+ *       서버 51판의 post_list(cover) · cover_suggest · cover_set 을 쓴다. 공식 기능으로 표지를 정할 수 있는 곳은 인스타그램 릴스뿐이다. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#h-waitcard{cursor:pointer;text-align:left;position:relative}#h-waitcard:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#h-waitcard .q372go{position:absolute;right:16px;top:16px;font-size:12px;font-weight:700;color:var(--sub);background:var(--soft);border-radius:999px;padding:4px 10px}' +
+    '#queue372{display:block;padding:8px 20px 16px;min-width:0;max-width:100%;overflow:hidden;contain:inline-size}#queue372 .small{overflow-wrap:anywhere}#queue372[hidden]{display:none}#queue372 h2{padding:12px 0 4px}' +
+    '.q372row{border-top:1px solid var(--hair);min-width:0}.q372head{min-width:0;display:grid;grid-template-columns:32px 56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:76px;padding:10px 0;text-align:left;background:none}' +
+    '.q372no{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}' +
+    '.q372ph{flex:none;width:56px;height:70px;border-radius:10px;background:var(--soft);overflow:hidden;position:relative;display:block}.q372ph img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.q372ph i{position:absolute;right:3px;bottom:3px;background:rgba(20,25,38,.82);color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px}' +
+    '.q372tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}.q372tx b{font-size:15px}.q372tx .l{font-size:14px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.q372tx .m{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.q372st{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--soft);color:var(--ink)}.q372st.on{background:var(--ink);color:#fff}.q372st.day{background:var(--warnbg);color:var(--warn)}' +
+    '.q372body{padding:4px 0 16px 44px;display:flex;flex-direction:column;gap:12px}.q372body[hidden]{display:none}.q372media{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}' +
+    '.q372media button,.q372media a{flex:none;width:132px;height:165px;border-radius:12px;overflow:hidden;background:var(--soft);position:relative;display:block}.q372media img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.q372media a span{position:absolute;left:0;right:0;bottom:0;background:rgba(20,25,38,.82);color:#fff;font-size:12px;font-weight:700;text-align:center;padding:5px 0}' +
+    '.q372text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:14px;line-height:1.7;background:var(--bg);border-radius:12px;padding:12px 14px;max-height:340px;overflow:auto}.q372body h3{font-size:13px;color:var(--sub);font-weight:700}' +
+    '.q372body details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);min-height:44px;display:flex;align-items:center}.q372weak{font-size:13px;line-height:1.6;color:var(--sub);padding-left:18px;overflow-wrap:anywhere}' +
+    '.q372zoom{max-width:100%;max-height:calc(100vh - 130px);border-radius:16px;overflow:hidden}.q372zoom.on{overflow:auto;-webkit-overflow-scrolling:touch}.q372zoom.on img{max-width:none;max-height:none;width:220%;border-radius:0}' +
+    '.q38cov{display:flex;flex-direction:column;gap:8px;min-width:0}.q38note{line-height:1.6}.q38cards{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;min-width:0}' +
+    '.q38card{flex:none;width:148px;display:flex;flex-direction:column;gap:6px;min-width:0}.q38card .pic{position:relative;width:148px;height:185px;border-radius:12px;overflow:hidden;background:var(--soft);display:block;padding:0;border:2px solid transparent}' +
+    '.q38card.on .pic{border-color:var(--ink)}.q38card .pic img,.q38card .pic video{width:100%;height:100%;object-fit:cover;display:block}.q38card .pic video{background:#000}' +
+    '.q38tag{position:absolute;left:6px;top:6px;background:rgba(20,25,38,.82);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}.q38card.on .q38tag{background:var(--ink)}' +
+    '.q38cap{font-size:12px;line-height:1.5;color:var(--sub);overflow-wrap:anywhere}.q38cap b{color:var(--ink);font-size:13px}.q38card .btn2,.q38row .btn2{min-height:44px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:700;font-size:13px;padding:0 12px}' +
+    '.q38card .btn2[disabled],.q38row .btn2[disabled]{opacity:.55}.q38row{display:flex;flex-wrap:wrap;gap:8px}' +
+    '@media (max-width:560px){.q372body{padding-left:0}.q372head{grid-template-columns:32px 56px minmax(0,1fr)}.q372st{display:none}.q372tx .m::before{content:attr(data-st) " · ";font-weight:700;color:var(--ink)}}';
+  document.head.appendChild(st);
+  var stat = $('h-wait').closest('.card');
+  stat.id = 'h-waitcard'; stat.setAttribute('role', 'button'); stat.tabIndex = 0; stat.setAttribute('aria-expanded', 'false'); stat.setAttribute('aria-controls', 'queue372');
+  stat.appendChild(el('span', { class: 'q372go' }, '순번 보기'));
+  var panel = el('div', { class: 'card', id: 'queue372' }); panel.hidden = true;
+  stat.parentNode.parentNode.insertBefore(panel, stat.parentNode.nextSibling);
+  var open = {}, DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  function dLabel(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; var w = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); return (+m[2]) + '월 ' + (+m[3]) + '일 (' + DAYS[w] + ')'; }
+  function key(p) { return p.sched ? p.sched : p.m3 && p.m3.date ? p.m3.date + ' 99:99' : '9999 ' + String(p.at || ''); }
+  function where(t) { return String(t || '').split(/[,\s·]+/).filter(Boolean).map(function (x) { x = x.toLowerCase(); return x === 'ig' || x === 'instagram' ? '인스타그램' : x === 'x' ? 'X' : x === 'th' || x === 'threads' ? '스레드' : x; }).join(' · '); }
+  function line(p) { var ls = String(p.ig || p.x || '').split('\n').filter(function (l) { return l.trim() && !/^안녕하세요/.test(l) && !/^[#*]/.test(l.trim()); }); return ls.slice(0, 2).join(' ') || String(p.ig || p.x || '').split('\n')[0] || '(글 없음)'; }
+  function render() {
+    var list = S.posts.filter(function (p) { return p.status === '발행 대기'; }).sort(function (a, b) { return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0; });
+    panel.innerHTML = '<h2>업로드 대기 순번</h2><div class="small" style="margin-bottom:6px">올라갈 순서입니다. 줄을 누르면 그림·영상과 글 전체가 열립니다. 예약·올리기·빼기는 아래 「최근 글」에서 합니다.</div>';
+    if (!list.length) { panel.appendChild(el('div', { class: 'empty' }, '<b>대기 중인 글이 없습니다</b>회의에서 통과한 글이나 「새 글 만들기」에서 넣은 글이 여기에 순서대로 섭니다.')); return; }
+    list.forEach(function (p, i) {
+      var pm = String(p.photo || '').match(/id=([A-Za-z0-9_-]{20,})/), media = p.media && p.media.length ? p.media : pm ? [{ fileId: pm[1], video: /#video$/.test(String(p.photo)) }] : [], first = media[0], more = media.length - 1, hasVid = media.some(function (m) { return m.video; });
+      var stTxt = p.sched ? '예약됨' : p.m3 && p.m3.date ? '날짜만 정해짐' : '날짜 미정', stCls = p.sched ? 'on' : p.m3 && p.m3.date ? 'day' : '';
+      var when = p.sched ? schLabel(p.sched) : p.m3 && p.m3.date ? dLabel(p.m3.date) + ' · 시각 미정' : '올릴 날짜를 아직 정하지 않았습니다';
+      var meta = [where(p.targets), hasVid ? '영상' : media.length ? '그림 ' + media.length + '장' : '그림 없음', p.m3 && p.m3.score != null ? '채점 ' + p.m3.score + '점' : '', p.product ? '제품 글 · 사람 확인 필요' : ''].filter(Boolean).join(' · ');
+      var row = el('div', { class: 'q372row' }), head = el('button', { class: 'q372head press', type: 'button', 'aria-expanded': open[p.id] ? 'true' : 'false' },
+        '<span class="q372no">' + (i + 1) + '</span>' +
+        '<span class="q372ph">' + (first ? '<img loading="lazy" alt="" src="' + dThumb(first.fileId, 200) + '">' : '') + (hasVid ? '<i>영상</i>' : more > 0 ? '<i>+' + more + '</i>' : '') + '</span>' +
+        '<span class="q372tx"><b>' + esc(when) + '</b><span class="l">' + esc(line(p)) + '</span><span class="m" data-st="' + esc(stTxt) + '">' + esc(meta) + '</span></span>' +
+        '<span class="q372st ' + stCls + '">' + esc(stTxt) + '</span>');
+      var body = el('div', { class: 'q372body' }); body.hidden = !open[p.id];
+      if (media.length) {
+        var strip = el('div', { class: 'q372media' });
+        media.forEach(function (m, k) {
+          if (m.video) { var a = el('a', { href: 'https://drive.google.com/file/d/' + encodeURIComponent(m.fileId) + '/preview', target: '_blank', rel: 'noopener' }, '<img loading="lazy" alt="영상 첫 장면" src="' + dThumb(m.fileId, 400) + '"><span>영상 재생 (새 창)</span>'); strip.appendChild(a); }
+          else { var b = el('button', { type: 'button', class: 'press', 'aria-label': (k + 1) + '번째 그림 크게 보기' }, '<img loading="lazy" alt="' + (k + 1) + '번째 그림" src="' + dThumb(m.fileId, 400) + '">'); b.onclick = function () { viewUrl(dThumb(m.fileId, 1600), (k + 1) + '번째 그림'); }; strip.appendChild(b); }
+        });
+        body.appendChild(strip);
+      }
+      var cvb = coverBox(p, media); if (cvb.childNodes.length) body.appendChild(cvb);
+      body.appendChild(el('h3', {}, '인스타그램 글')); var t1 = el('div', { class: 'q372text' }); t1.textContent = p.ig || '(없음)'; body.appendChild(t1);
+      [['X 글', p.x], ['스레드 글', p.th]].forEach(function (x) { if (!x[1]) return; var d = el('details', {}, '<summary>' + x[0] + ' 보기</summary>'), t = el('div', { class: 'q372text' }); t.textContent = x[1]; d.appendChild(t); body.appendChild(d); });
+      if (p.m3 && p.m3.weak && p.m3.weak.length) {
+        body.appendChild(el('h3', {}, '채점이 짚은 곳 (' + (p.m3.score != null ? p.m3.score + '점' : '점수 없음') + (p.m3.fix ? ' · 고쳐 쓰기 ' + p.m3.fix + '번' : '') + ')'));
+        var ul = el('ul', { class: 'q372weak' }); p.m3.weak.forEach(function (w) { var li = el('li', {}); li.textContent = '[' + w.where + '] ' + w.what + ' → ' + w.fix; ul.appendChild(li); }); body.appendChild(ul);
+      }
+      var ph = head.querySelector('.q372ph');
+      if (first && !first.video) { ph.style.cursor = 'zoom-in'; ph.title = '눌러서 크게 보기'; ph.onclick = function (e) { e.stopPropagation(); viewUrl(dThumb(first.fileId, 1600), '1번째 그림'); }; }
+      head.onclick = function () { open[p.id] = !open[p.id]; body.hidden = !open[p.id]; head.setAttribute('aria-expanded', open[p.id] ? 'true' : 'false'); };
+      row.appendChild(head); row.appendChild(body); panel.appendChild(row);
+    });
+  }
+  /* 38판: 표지 */
+  function coverBtn(text, fn) { var b = el('button', { type: 'button', class: 'btn2 press' }); b.textContent = text; b.onclick = function (e) { e.stopPropagation(); fn(b); }; return b; }
+  function coverAsk(p, make, b) {
+    var old = b.textContent; b.disabled = true; b.textContent = make ? '표지 그리는 중… (1분쯤)' : '추천 받는 중… (영상은 1분쯤)';
+    call('cover_suggest', { id: p.id, by: S.who, make: !!make }).then(function () { toast(make ? '표지를 새로 만들어 넣었습니다' : '표지 추천을 받았습니다'); return loadPosts(); })
+      .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = old; });
+  }
+  function coverPick(p, pick, b) {
+    var old = b.textContent; b.disabled = true; b.textContent = '바꾸는 중…';
+    call('cover_set', { id: p.id, pick: pick, by: S.who }).then(function () { toast('표지를 바꿨습니다'); return loadPosts(); })
+      .catch(function (e) { toast(e.message); b.disabled = false; b.textContent = old; });
+  }
+  function coverCard(on, tag, picEl, cap, btnText, onPick, zoomUrl) {
+    var card = el('div', { class: 'q38card' + (on ? ' on' : '') }), pic = el(zoomUrl ? 'button' : 'div', zoomUrl ? { type: 'button', class: 'pic press', 'aria-label': tag + ' 크게 보기' } : { class: 'pic' });
+    pic.appendChild(picEl); pic.appendChild(el('span', { class: 'q38tag' }, esc(on ? '표지 · ' + tag : tag)));
+    if (zoomUrl) pic.onclick = function (e) { e.stopPropagation(); viewUrl(zoomUrl, tag); };
+    card.appendChild(pic); var c = el('div', { class: 'q38cap' }); c.innerHTML = cap; card.appendChild(c);
+    if (!on && onPick) card.appendChild(coverBtn(btnText, onPick));
+    return card;
+  }
+  function coverBox(p, media) {
+    var box = el('div', { class: 'q38cov' }), c = p.cover, vid = !!(media[0] && media[0].video), many = media.length > 1;
+    if (!media.length || (!vid && !many && (!c || c.kind !== 'photo' || !c.made))) return box;     /* 사진 한 장 글은 그 사진이 곧 표지 */
+    box.appendChild(el('h3', {}, '표지'));
+    var note = el('div', { class: 'small q38note' }), row = el('div', { class: 'q38row' });
+    if (!c || c.err || !c.kind) {
+      note.textContent = c && c.err ? '표지를 추천하지 못했습니다 — ' + c.err : '아직 표지 추천이 없습니다. 5분마다 도는 작업이 차례로 살피며, 지금 바로 받을 수도 있습니다.';
+      box.appendChild(note); row.appendChild(coverBtn('표지 추천 받기', function (b) { coverAsk(p, false, b); })); box.appendChild(row); return box;
+    }
+    var cards = el('div', { class: 'q38cards' }), canMake = c.kind === 'video' ? c.reels : many && !c.locked;
+    if (c.made) {
+      var mi = el('img', { alt: '새로 만든 표지', loading: 'lazy', src: dThumb(c.made.fileId, 400) });
+      cards.appendChild(coverCard(c.pick === 'made', '만든 표지', mi, '<b>에이전트가 새로 그린 표지</b>', '이걸로', canMake ? function (b) { coverPick(p, 'made', b); } : null, dThumb(c.made.fileId, 1600)));
+    }
+    (c.picks || []).forEach(function (k) {
+      if (c.kind === 'video') {
+        var f = media[0].fileId, v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'metadata';
+        v.src = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f) + '#t=' + k.sec;
+        v.onerror = function () { var im = el('img', { alt: '', src: dThumb(f, 400) }); if (v.parentNode) v.parentNode.replaceChild(im, v); };
+        cards.appendChild(coverCard(c.pick === 's:' + k.sec, k.sec + '초', v, '<b>' + k.sec + '초 · ' + k.score + '점</b><br>' + esc(k.see) + (k.why ? '<br>' + esc(k.why) : ''), '이 장면으로', c.reels ? function (b) { coverPick(p, 's:' + k.sec, b); } : null, ''));
+      } else {
+        var fid = (c.orig && c.orig[k.n - 1]) || (media[k.n - 1] || {}).fileId; if (!fid) return;
+        var im2 = el('img', { alt: k.n + '번째 그림', loading: 'lazy', src: dThumb(fid, 400) });
+        cards.appendChild(coverCard(c.pick === 'i:' + k.n, k.n + '번째 그림', im2, '<b>' + k.score + '점</b><br>' + esc(k.see) + (k.why ? '<br>' + esc(k.why) : ''), '이걸 첫 장으로', c.locked ? null : function (b) { coverPick(p, 'i:' + k.n, b); }, dThumb(fid, 1600)));
+      }
+    });
+    if (cards.childNodes.length) box.appendChild(cards);
+    var lines = [];
+    if (c.kind === 'video' && c.reels) lines.push('고른 장면이 인스타그램 릴스 표지로 붙습니다. X·스레드는 영상 첫 장면이 그대로 보이고, 릴스로 올라가도록 마지막 안내 장은 붙지 않습니다.');
+    if (c.kind === 'photo' && many && !c.locked) lines.push('고른 그림이 첫 장(피드에 보이는 표지)으로 올라갑니다.');
+    if (c.note) lines.push(c.note);
+    lines.push('추천: ' + (c.by || '') + ' · ' + (c.at || ''));
+    note.textContent = lines.join(' '); box.appendChild(note);
+    row.appendChild(coverBtn('다시 추천', function (b) { coverAsk(p, false, b); }));
+    if (canMake) row.appendChild(coverBtn('표지 새로 그리기 · 약 0.1달러', function (b) { coverAsk(p, true, b); }));
+    box.appendChild(row);
+    return box;
+  }
+  function toggle() { panel.hidden = !panel.hidden; stat.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true'); stat.querySelector('.q372go').textContent = panel.hidden ? '순번 보기' : '접기'; if (!panel.hidden) { render(); panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+  stat.onclick = toggle; stat.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  var viewBase372 = viewUrl;
+  viewUrl = function (url, cap) {
+    viewBase372(url, cap);
+    var box = document.querySelector('#layer .viewer'), img = box && box.querySelector('img'); if (!img) return;
+    var wrap = document.createElement('div'); wrap.className = 'q372zoom'; img.parentNode.insertBefore(wrap, img); wrap.appendChild(img);
+    var tip = document.createElement('span'); tip.textContent = '그림을 누르면 확대됩니다'; var bar = box.querySelector('.vbar'); if (bar) bar.insertBefore(tip, bar.firstChild.nextSibling);
+    img.style.cursor = 'zoom-in';
+    img.onclick = function () { var z = wrap.classList.toggle('on'); img.style.cursor = z ? 'zoom-out' : 'zoom-in'; tip.textContent = z ? '끌어서 구석까지 볼 수 있습니다 · 다시 누르면 원래 크기' : '그림을 누르면 확대됩니다'; if (z) { wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; wrap.scrollTop = (wrap.scrollHeight - wrap.clientHeight) / 2; } };
+  };
+  var base372 = renderPosts; renderPosts = function () { base372(); if (!panel.hidden) render(); };
+})();
 </script>
 </body>
 </html>
