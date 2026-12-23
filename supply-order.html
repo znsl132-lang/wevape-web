@@ -1046,6 +1046,38 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
 
+/* 자주 사는 비품 (2026-12-22): 다른 지점이 최근 90일에 자주 산 비품 · 쿠팡 상품 바로 열기 */
+.freq{padding:0;overflow:hidden}
+.freq .fold-head .sub{margin-left:auto;font-size:var(--f-s);color:var(--ink-3);font-weight:500;white-space:nowrap}
+.fq-list{list-style:none;margin:0;padding:0 var(--s-6)}
+.fq-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.fq-row:first-child{border-top:0;padding-top:4px}
+.fq-row .rk{display:grid;place-items:center;font-size:var(--f-s);font-weight:700;color:var(--ink-4);font-variant-numeric:tabular-nums}
+.fq-row .rk svg{width:17px;height:17px;color:var(--green)}
+.fq-row .nm{font-size:var(--f-m);font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fq-row .mt{margin-top:3px;font-size:var(--f-s);color:var(--ink-3);display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px;min-width:0}
+.fq-row .mt .op{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.fq-row .mt b{color:var(--navy-ink);font-weight:700}
+.fq-row .mt .pr{color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
+.fq-row .btn svg{width:14px;height:14px}
+.fq-row.has .nm{color:var(--ink-3)}
+.fq-row.has .mt .in{color:var(--green);font-weight:700}
+.fq-more{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--s-6) var(--s-5);border-top:1px solid var(--line);margin-top:2px;font-size:12px;color:var(--ink-3)}
+.fq-more .btn{flex:none}
+@media (max-width:640px){
+ .freq .fold-head .sub{display:none}
+ .fq-list{padding:0 var(--s-4)}
+ .fq-row{grid-template-columns:16px minmax(0,1fr) auto;column-gap:10px;align-items:start}
+ .fq-row .rk{padding-top:2px}
+ .fq-row .btn{padding:0 10px}
+ .fq-row .btn .lg{display:none}
+ .fq-row .mt .op{flex-basis:100%}
+ .fq-more{padding:10px var(--s-4) var(--s-4);flex-direction:column;align-items:stretch}
+}
+.freq .fold-head .chev{margin-left:0}
+.freq:not(.open) .fold-head .sub{margin-left:auto}
+.freq:not(.open) .fq-list,.freq:not(.open) .fq-more{display:none}
+.fq-more .btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1124,6 +1156,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
       <!-- 비품 -->
       <div id="pane-비품" hidden>
         <div class="work"><div class="col">
+          <section class="card fold open freq" id="freqCard" hidden><button class="fold-head" id="fqHead" aria-expanded="true" aria-controls="fqList"><h2>다른 지점이 자주 사는 비품</h2><span class="chip navy cnt n" id="fqCnt"></span><span class="sub" id="fqSub"></span><span class="chev"></span></button><ul class="fq-list" id="fqList"></ul><div class="fq-more"><span>쿠팡에서 장바구니에 담은 뒤 아래 칸에 붙여넣으면 됩니다 · 가격은 그 지점이 산 날 기준</span><button class="btn sm quiet" id="fqMore" type="button"></button></div></section>
           <section class="card"><div class="card-head"><span class="ord">1</span><h2>장바구니 붙여넣기</h2><span class="hint" id="autoNote">쿠팡 장바구니·주문상세 페이지에서 Ctrl+A → Ctrl+C 후 아래 칸에 Ctrl+V</span></div>
             <div class="paste" id="cartBox"><span class="pulse"></span><div id="cartPaste" class="paste-ed" contenteditable="true" spellcheck="false" aria-label="장바구니 붙여넣기 칸"></div><span class="ph-text">여기를 누르고 <kbd>Ctrl</kbd>+<kbd>V</kbd> 로 붙여넣기</span></div>
             <div class="under"><span class="status" id="cartStatus"></span><span class="sp"></span>
@@ -1270,7 +1303,7 @@ html[data-dir=back]::view-transition-new(root){animation:vt-in-back var(--d-slow
 <script>
 /* ---------- 상태 ---------- */
 const API_URL = 'https://script.google.com/macros/s/AKfycbwmRvA_JapXa3XGdUw8XoUtrH5qhYuwgcPE7dxOW0Nm9AdP9PJ9IAV81ya5kU7077jj/exec'; // Apps Script 웹앱 URL
-const APP_VER = '2026.12.09-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
+const APP_VER = '2026.12.22-1'; // 화면 판 — 바꿀 때마다 올림 (열어 둔 창 자동 새로고침 기준)
 const S = { items: [], pays: [], cartExpected: null, appendMode: false, orderId: null, saveState: '', tab:'이력', filter:'전체', openFold:{}, rows:null, rowsErr:'', badge:0, newId:null };
 // 지점별 지출증빙 사업자번호 (2026-11-20 지정)
 const EV_BIZ = {'구월로데오점':'5673800433','구월길병원점':'1313721800','인천연수점':'1313632256','인천논현점':'1313649515','부천상동점':'2332001169','부천중동점':'5113400543','인천공항점':'6123207976','인천검단점':'1941502608','인천계산점':'1223135365'};
@@ -1660,8 +1693,37 @@ function fileName(date){ const d=(date||$('date').value||''); const [y,m,dd]=Str
 function payLine(p){ return `${p.bank} ${p.acc} ${won(p.amount)}`; }
 
 function render(animFrom){
-  renderItems(animFrom); renderPays(); renderOut();
+  renderItems(animFrom); renderPays(); renderOut(); renderFreq();
 }
+/* ---- 자주 사는 비품 (2026-12-22): 서버가 하루 한 번 계산한 목록을 이 기기에 하루 보관 · 실패하면 칸을 숨김(주문에는 영향 없음) ---- */
+const FQ={data:null,loading:false,all:false};
+const SVG_EXT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+function fqKey(it){ const v=(String(it.url||'').match(/vendorItemId=(\d+)/)||[])[1]; if(v) return 'v'+v; const n=(String(it.name||'')+'|'+String(it.opt||'')).replace(/\s+/g,' ').trim().toLowerCase(); return n.length>2?'n'+n:''; }
+function fqDay(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
+async function loadFreq(){
+  if(FQ.data||FQ.loading) return;
+  try{ const c=JSON.parse(localStorage.getItem('supplyFreq')||'null'); if(c && c.day===fqDay() && c.data){ FQ.data=c.data; renderFreq(); return; } }catch(e){}
+  FQ.loading=true;
+  try{ const r=await api({action:'freq'}); if(r && r.ok && Array.isArray(r.items)){ FQ.data=r; try{ localStorage.setItem('supplyFreq',JSON.stringify({day:fqDay(),data:r})); }catch(e){} } }
+  catch(e){} finally{ FQ.loading=false; renderFreq(); }
+}
+function renderFreq(){
+  const card=$('freqCard'); if(!card) return;
+  const list=(FQ.data&&FQ.data.items||[]).filter(x=>x&&x.url&&x.name);
+  if(!list.length){ card.hidden=true; return; }
+  card.hidden=false;
+  let open=true; try{ open=localStorage.getItem('supplyFreqOpen')!=='0'; }catch(e){}
+  card.classList.toggle('open',open); $('fqHead').setAttribute('aria-expanded',open);
+  if(!qs('.chev',card).innerHTML) qs('.chev',card).innerHTML=IC.chev;
+  $('fqCnt').textContent=list.length; $('fqSub').textContent=`최근 ${Math.round((FQ.data.days||90)/30)}개월 · 전 지점 주문`;
+  const have=new Set(S.items.filter(i=>i.on!==false).map(fqKey).filter(Boolean));
+  const shown=FQ.all?list:list.slice(0,5);
+  $('fqList').innerHTML=shown.map((x,i)=>{ const has=have.has(x.key); const u=productUrl(x.url);
+    return `<li class="fq-row${has?' has':''}"><span class="rk">${has?IC.check:i+1}</span><div style="min-width:0"><div class="nm" title="${esc(x.name)}">${esc(x.name)}</div><div class="mt">${x.opt?`<span class="op">${esc(x.opt)}</span>`:''}<span><b>${x.stores}개 지점</b> · ${x.count}회</span><span>최근 <span class="pr">${won(x.price)}</span> (${esc(String(x.date||'').slice(5).replace('-','/'))})</span>${has?'<span class="in">목록에 있음</span>':''}</div></div><a class="btn sm ${has?'quiet':'soft'}" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${SVG_EXT}<span>쿠팡<span class="lg">에서 보기</span></span></a></li>`; }).join('');
+  const mb=$('fqMore'); mb.hidden=list.length<=5; mb.textContent=FQ.all?'접기':`${list.length-5}개 더 보기`;
+}
+$('fqHead').onclick=()=>{ const open=!$('freqCard').classList.contains('open'); try{ localStorage.setItem('supplyFreqOpen',open?'1':'0'); }catch(e){} renderFreq(); };
+$('fqMore').onclick=()=>{ FQ.all=!FQ.all; renderFreq(); };
 function itemRowHTML(it,i){
   const lk = it.url ? `<a class="lnk" href="${esc(productUrl(it.url))}" target="_blank" rel="noopener" title="${esc(productUrl(it.url))}" aria-label="상품 페이지 열기">${IC.link}</a>` : `<span class="lnk none" title="링크 없음">${IC.link}</span>`;
   return `<div class="it-row ${it.on?'':'off'} ${it.url?'':'nolink'}" data-i="${i}">
@@ -1933,7 +1995,7 @@ function showPane(tab){
   $('pane-이력').hidden = tab!=='이력'; $('pane-비품').hidden = tab!=='비품'; $('pane-청구').hidden = !BILL_KINDS.includes(tab);
   $('tabsNote').textContent = TAB_NOTE[tab]||'';
   if(tab==='이력'){ renderList(false); if(S.rows) loadRows(); }
-  else if(tab==='비품'){ BL.kind='비품'; render(); renderFold('비품'); }
+  else if(tab==='비품'){ BL.kind='비품'; render(); renderFold('비품'); loadFreq(); }
   else { if(BL.kind!==tab){ BL.kind=tab; openBill(); } else renderBill(); renderFold(tab); }
 }
 $('tabs').onclick=e=>{ const t=e.target.closest('.tab'); if(t) setTab(t.dataset.tab); };
@@ -2264,7 +2326,7 @@ function renderFold(kind){
 }
 function markNew(root){ if(!S.newId) return; const row=qs(`.h-row[data-id="${CSS.escape(S.newId)}"]`,root); if(!row || row.offsetParent===null) return; S.newId=null; const f=document.createElement('span'); f.className='flash'; row.prepend(f);
   if(RM){ setTimeout(()=>f.remove(),1200); return; } f.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.6},{opacity:0}],{duration:1800,easing:'ease',fill:'forwards'}).finished.then(()=>f.remove()); }
-$('panel').addEventListener('click',e=>{ const h=e.target.closest('.fold-head'); if(!h) return; const f=h.closest('.fold'), k=f.dataset.kind; S.openFold[k]=!S.openFold[k];
+$('panel').addEventListener('click',e=>{ const h=e.target.closest('.fold-head'); if(!h||h.id==='fqHead') return; const f=h.closest('.fold'), k=f.dataset.kind; S.openFold[k]=!S.openFold[k];
   flip(()=>{ f.classList.toggle('open',S.openFold[k]); h.setAttribute('aria-expanded',S.openFold[k]); qs('.fold-body',f).hidden=!S.openFold[k]; },()=>qsa('footer'));
   if(S.openFold[k]){ stagger(qsa('.h-row',f),{y:-8,dur:300}); markNew(f); } });
 $('panel').addEventListener('click',async e=>{
