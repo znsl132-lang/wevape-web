@@ -309,6 +309,16 @@ details .in{display:flex;flex-direction:column;gap:12px;padding-top:8px}
 .acts button.all{grid-column:1/-1;min-height:64px}
 .exchips{display:flex;flex-wrap:wrap;gap:8px}
 .exchips button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--line);background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color 180ms var(--ease),color 180ms var(--ease)}
+#sc62{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.make>.left{min-width:0}#sc62>*{min-width:0}#sc62[hidden]{display:none}
+#sc62 textarea{min-height:104px;font-size:15px;border-color:var(--line);border-radius:14px;padding:12px 14px}
+.sclab{font-size:14px;font-weight:700;margin-bottom:8px}
+.scshops{display:flex;gap:8px;overflow-x:auto;padding:3px;margin:-3px}
+.scshops button{flex:none;width:112px;padding:0 0 8px;border:0;border-radius:12px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;overflow:hidden;text-align:center}
+.scshops button img,.scshops button i{display:block;width:100%;height:84px;object-fit:cover;object-position:50% 80%;margin-bottom:8px;background:var(--hair)}
+.scshops .scmix{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;overflow:hidden}.scshops .scmix img{height:41px;margin:0}
+.scshops button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.scshops button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#sc-go{justify-content:center;min-height:48px}
 .exchips button:hover{border-color:var(--ink);color:var(--ink)}
 .crewbox{display:flex;flex-direction:column;gap:12px}
 .crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -527,6 +537,21 @@ textarea.grow{overflow:hidden;resize:none;min-height:120px;line-height:1.6;font-
   </div>
   <div class="make">
     <div class="left">
+      <div class="card" id="sc62" hidden>
+        <h2>매장 사진으로 만들기</h2>
+        <div class="small">실제 매장 사진에 마스코트 두 친구와 손님(29~59세)을 넣습니다</div>
+        <div><div class="sclab" id="sc-bl">배경 사진</div><div class="scshops" id="sc-shops" role="group" aria-labelledby="sc-bl"></div></div>
+        <label class="f" for="sc-text">누가 무엇을 하나요<textarea id="sc-text" maxlength="400" placeholder="예: 분홍 친구가 손님 기기를 닦고, 주황 친구는 새 수건을 건넨다. 손님은 쪼그려 앉아 웃으며 본다."></textarea></label>
+        <div class="exchips" id="sc-ex" role="group" aria-label="장면 예시로 채우기">
+          <button type="button" data-ex="분홍 친구가 손님 기기를 닦고, 주황 친구는 새 수건을 건넨다. 손님은 쪼그려 앉아 웃으며 본다.">기기 닦아 드리기</button>
+          <button type="button" data-ex="분홍 친구가 다 닦은 기기를 손님 손바닥에 돌려 드린다. 주황 친구는 작은 솔을 들고 뿌듯해한다. 손님은 쪼그려 앉아 반갑게 웃는다.">돌려 드리기</button>
+          <button type="button" data-ex="손님이 걸어 들어온다. 주황 친구는 의자를 빼 드리고, 분홍 친구는 손을 들어 인사한다. 손님은 웃으며 바라본다.">손님 맞이</button>
+        </div>
+        <label class="f" for="sc-guest">손님<select id="sc-guest"><option value="">골고루 바꿔 가며</option><option>29세 여성</option><option>29세 남성</option><option>30대 여성</option><option>30대 남성</option><option>40대 여성</option><option>40대 남성</option><option>50대 여성</option><option>50대 남성</option><option value="없음">손님 없이</option></select></label>
+        <button class="pill dark press fade" id="sc-go" type="button">사진 만들기</button>
+        <div class="small">1~3분 걸립니다. 한 장에 약 0.13달러, 검수에서 걸려 다시 그리면 약 0.27달러입니다</div>
+        <div class="say" id="sc-msg" role="status"></div>
+      </div>
       <div class="card" style="display:flex;flex-direction:column;gap:16px">
         <button class="drop press fade" id="drop" type="button">
           <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></svg>
@@ -993,7 +1018,7 @@ function enter() {
     bootStep('연결된 SNS를 확인하고 있습니다', 0.7);
     return new Promise(function (res) { setTimeout(res, Math.max(350, 900 - (Date.now() - t0))); });
   }).then(function () {
-    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo(); loadShop(); loadAssets(); loadLib(); loadIdeas(); loadStats();
+    bootStep('준비됐습니다', 1); renderConns(); renderHome(); go(S.tab); loadPosts(); loadTopics(); loadVideo(); loadShop(); loadScene(); loadAssets(); loadLib(); loadIdeas(); loadStats();
     setTimeout(function () { $('boot').classList.add('out'); }, 420);
   }).catch(function (e) {
     try { sessionStorage.removeItem('wv_sns_code'); } catch (x) {}
@@ -1685,7 +1710,7 @@ function reallySend(confirmed, caught) {
   /* 사진을 보관하고 기록 시트에 넣은 다음, 고른 곳에 실제로 올린다 */
   var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; });
   busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다'); S.sent = false; flow(3, '기록에 넣고 올리는 중입니다');
-  call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, imageIds: S.photos.filter(function (p) { return p.ai && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+  call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, scene: hasScene(), imageIds: S.photos.filter(function (p) { return (p.ai || p.scene) && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
     score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
     .then(function (r) { barSay('기록에 넣었습니다. 지금 올리는 중입니다'); return call('post_publish', { id: r.id, by: S.who }); })
     .then(function (r) {
@@ -2283,6 +2308,33 @@ $('ac-allow').onclick = function () {
 };
 
 /* ── 18판: 예시 칩 · AI 일꾼 표시 · 진행 기록 · 후보 고르기 ── */
+/* 매장 사진으로 만들기 (서버 62판 shop_scene) */
+var SC = { photos: [], shop: '', busy: false };
+function loadScene() {
+  return call('scene_shops').then(function (d) {
+    SC.photos = d.photos || []; $('sc62').hidden = !SC.photos.length; if (!SC.photos.length) return;
+    $('sc-shops').innerHTML = '<button class="press fade" type="button" data-s="" aria-pressed="true"><i class="scmix">' + SC.photos.slice(0, 4).map(function (p) { return '<img alt="" src="' + shopThumb(p) + '">'; }).join('') + '</i>골고루</button>' +
+      SC.photos.map(function (p, i) { return '<button class="press fade" type="button" data-s="' + esc(p.id) + '" aria-pressed="false"><img alt="" src="' + shopThumb(p) + '">매장 ' + (i + 1) + '</button>'; }).join(''); SC.shop = '';
+  }).catch(function () { $('sc62').hidden = true; });      /* 서버가 62판 전이면 칸을 숨긴다 */
+}
+$('sc-shops').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b || SC.busy) return; SC.shop = b.dataset.s;
+  [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+};
+$('sc-ex').onclick = function (e) { var b = e.target.closest('button'); if (!b || SC.busy) return; $('sc-text').value = b.dataset.ex; $('sc-text').focus({ preventScroll: true }); };
+$('sc-go').onclick = function () {
+  var text = $('sc-text').value.trim(), b = this; if (SC.busy) return;
+  if (text.length < 4) return say('sc-msg', '누가 무엇을 하는지 적어 주세요.', true);
+  if (S.photos.length >= 6) return say('sc-msg', '사진은 6장까지입니다. 한 장을 빼고 다시 눌러 주세요.', true);
+  SC.busy = true; b.disabled = true; b.textContent = '만드는 중'; say('sc-msg', '자리를 잡고 그린 뒤 검수까지 합니다. 이 화면을 닫지 말아 주세요.');
+  var guest = $('sc-guest').value; if (guest === '' && !/손님|고객/.test(text)) guest = '없음';
+  call('shop_scene', { scene: text, shopId: SC.shop, guest: guest, ratio: '4:5', by: S.who }).then(function (r) {
+    S.photos.push({ mediaType: r.photo.mediaType, data: r.photo.data, url: 'data:' + r.photo.mediaType + ';base64,' + r.photo.data, tag: '매장', product: false, ai: false, scene: true, imageId: r.imageId || '' });
+    renderThumbs(); loadLib(); var c = r.check || {}, pb = c.problems || [];
+    say('sc-msg', (r.guest ? r.guest + ' 손님으로 ' : '') + '만들었습니다. ' + (pb.length ? '올리기 전에 확인해 주세요: ' + pb.join(', ') : '검수를 통과했습니다. 눌러서 크게 보고, 마음에 안 들면 빼고 다시 만드시면 됩니다.'), !c.ok); beep(c.ok ? 'done' : 'warn');
+  }, function (e) { say('sc-msg', e.message, true); beep('warn'); }).then(function () { SC.busy = false; b.disabled = false; b.textContent = '사진 만들기'; });
+};
+function hasScene() { return S.photos.some(function (p) { return p.scene; }); }
 $('exchips').onclick = function (e) { var b = e.target.closest('button'); if (!b || S.busy || S.making) return; $('one').value = b.dataset.ex; updateActs(); $('one').focus({ preventScroll: true }); };
 var CREW = { t0: 0 };
 function crewSet(w) {
@@ -2753,7 +2805,7 @@ function schMake(plan, confirmed, caught) {
   /* reallySend 와 같은 내용으로 기록에 넣고, 올리는 대신 예약을 건다 */
   var d = S.result, c = d.candidates[S.cand], targets = connected().filter(function (q) { return S.on[q.sns]; }).map(function (q) { return q.sns; }), saved = null;
   busy(true); barSay('사진을 보관하고 기록에 넣는 중입니다'); S.sent = false; flow(3, '기록에 넣고 예약을 거는 중입니다');
-  return call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, imageIds: S.photos.filter(function (p) { return p.ai && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
+  return call('post_save', { ig: aiMark($('ig-text').value, hasAiPhoto(), AI_IMG), x: aiMark($('x-text').value, hasAiPhoto(), AI_IMG), th: S.on.th ? aiMark($('th-text').value, hasAiPhoto(), AI_IMG) : '', kind: d.kind, memo: S.memoUsed, by: S.who, scene: hasScene(), imageIds: S.photos.filter(function (p) { return (p.ai || p.scene) && p.imageId; }).map(function (p) { return p.imageId; }), product: !!d.product, confirmed: !!confirmed, caught: caught || '',
     score: c.score, flags: c.flags || [], targets: targets, photos: S.photos.map(function (p) { return { mediaType: p.mediaType, data: p.data }; }) })
     .then(function (r) { saved = r; return call('post_schedule', { id: r.id, at: plan.at, noClosing: plan.noClosing, by: S.who }); })
     .then(function (r) {
@@ -2970,7 +3022,7 @@ $('vilsw').onclick = function () {
 /* 서버로 가는 만들기 요청에 고른 친구를 실어 보낸다 (매장 배경은 쓰지 않는다) */
 var callBase31 = call;
 call = function (path, body) {
-  if (VILC.on && /^(image_make|make_draft|make_see|make_write|make_judge|make_edit|make_split)$/.test(path) && body && !(path === 'image_make' && body.base)) {
+  if (VILC.on && !(hasScene() && path !== 'image_make') && /^(image_make|make_draft|make_see|make_write|make_judge|make_edit|make_split)$/.test(path) && body && !(path === 'image_make' && body.base)) {
     body.village = true; body.names = VILC.names.slice(0);
     if (path === 'image_make') body.shop = false;
   }
